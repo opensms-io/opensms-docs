@@ -14,9 +14,10 @@
 //   examples in admin/*.md can be taken from a real run.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHmac } from 'node:crypto';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 import { readFileSync, appendFileSync } from 'node:fs';
-import { API, call as rawCall, freshWorkspace, verifiedWorkspace, adminLogin, adminToken, totp } from './lib.mjs';
+import { API, call as rawCall, fixtureEmail, freshWorkspace, verifiedWorkspace, fixtureUnavailable, adminLogin, adminToken, totp } from './lib.mjs';
 
 const operators = process.env.OPENSMS_DOCS_OPERATORS
   ? JSON.parse(readFileSync(process.env.OPENSMS_DOCS_OPERATORS, 'utf8'))
@@ -42,8 +43,33 @@ async function upload(path, ws, fields, filename) {
   const fd = new FormData();
   for (const [k, v] of Object.entries(fields)) fd.append(k, v);
   fd.append('file', new Blob([pdf], { type: 'application/pdf' }), filename);
-  const res = await fetch(API + path, { method: 'POST', headers: { authorization: `Bearer ${ws.token}`, 'x-workspace-id': ws.workspace, 'x-environment': 'live' }, body: fd });
+  const res = await fetch(API + path, { method: 'POST', headers: { authorization: `Bearer ${ws.token}`, 'x-workspace-id': ws.workspace, 'x-environment': 'live', 'idempotency-key': randomUUID() }, body: fd });
   return { status: res.status, body: await res.json() };
+}
+
+// A real operator login starts with fresh proof. Alter the test session alone
+// to exercise the distinct stale-proof response without a ten-minute wait.
+async function withStaleOperatorProof(action) {
+  if (fixtureUnavailable) throw new Error(fixtureUnavailable);
+  const token = state.admin;
+  const digest = createHash('sha256').update(token).digest('hex');
+  const result = execFileSync('psql', [
+    process.env.OPENSMS_FIXTURE_DSN, '-X', '-tAq', '-v', 'ON_ERROR_STOP=1', '-c',
+    `update sessions set admin_2fa_verified_at = now() - interval '11 minutes'
+      where token_hash = '${digest}' and admin_2fa_verified_at is not null returning 1`,
+  ], { encoding: 'utf8' });
+  assert.equal(result.trim(), '1');
+  try {
+    return await action(token);
+  } finally {
+    const refreshed = await rawCall('POST', '/admin/v1/auth/2fa/verify', {
+      token,
+      body: { code: totp(process.env.OPENSMS_ADMIN_TOTP_SECRET) },
+    });
+    assert.equal(refreshed.status, 200);
+    assert.equal(refreshed.body.verified, true);
+    assert.ok(refreshed.body.token === token, 'step-up retains the active session');
+  }
 }
 
 const state = {};
@@ -116,8 +142,6 @@ test('roles are enforced per endpoint', { skip: needOperators }, async () => {
     ['finance', 'GET', '/admin/v1/numbers', 200],
     ['support', 'GET', '/admin/v1/pricing?limit=1', 200],
     ['support', 'GET', '/admin/v1/alerts', 403],
-    ['ops', 'GET', '/admin/v1/broker/dead-letters', 200],
-    ['finance', 'GET', '/admin/v1/broker/dead-letters', 403],
     ['finance', 'GET', '/admin/v1/reconciliation/lookups', 200],
     ['ops', 'GET', '/admin/v1/reconciliation/lookups', 403],
   ];
@@ -125,9 +149,20 @@ test('roles are enforced per endpoint', { skip: needOperators }, async () => {
     const r = await call(`role-${role}`, method, path, { token: state[role] });
     assert.equal(r.status, status, `${role} ${method} ${path}`);
   }
+  const opsBroker = await call('role-ops-broker', 'GET', '/admin/v1/broker/dead-letters', { token: state.ops });
+  const financeBroker = await call('role-finance-broker', 'GET', '/admin/v1/broker/dead-letters', { token: state.finance });
+  if (opsBroker.status === 503) {
+    assert.deepEqual([opsBroker.body.detail, financeBroker.status, financeBroker.body.detail], [
+      'Broker consumer unavailable.', 503, 'Broker consumer unavailable.',
+    ]);
+  } else {
+    assert.equal(opsBroker.status, 200);
+    assert.ok(Array.isArray(opsBroker.body.items));
+    assert.deepEqual([financeBroker.status, financeBroker.body.detail], [403, 'Operations access required.']);
+  }
 });
 
-test('sender ID review: documents, reserved names and the platform decision', async (t) => {
+test('sender ID review: legacy document decisions and required business application', async () => {
   const ws = await verifiedWorkspace('admin-sender');
   const docs = [];
   for (const kind of ['certificate', 'signatory-id', 'authorization']) {
@@ -140,15 +175,11 @@ test('sender ID review: documents, reserved names and the platform decision', as
     token: ws.token, workspace: ws.workspace, headers: { 'x-environment': 'live' },
     body: { value: 'ACMECLINIC', kind: 'alphanumeric', use_case: 'transactional', sample_message: 'Your appointment is confirmed for 10:00.', countries: ['KE'], documents: docs },
   });
-  assert.equal(created.status, 201);
-  const id = created.body.id;
+  assert.deepEqual([created.status, created.body.detail], [409, 'new sender registrations require a business application']);
 
   const queue = await call('sender-queue', 'GET', '/admin/v1/sender-ids/queue', { token: state.admin });
   assert.equal(queue.status, 200);
-  assert.ok(queue.body.some((s) => s.id === id && s.status === 'pending_admin'));
-  const detail = await call('sender-detail', 'GET', `/admin/v1/sender-ids/${id}`, { token: state.admin });
-  assert.equal(detail.status, 200);
-  assert.deepEqual(detail.body.registrations[0].documents.sort(), [...docs].sort());
+  assert.ok(queue.body.every((sender) => sender.workspace_id !== ws.workspace));
   const list = await call('sender-documents', 'GET', `/admin/v1/workspaces/${ws.workspace}/sender-documents`, { token: state.admin });
   assert.equal(list.status, 200);
   assert.equal(list.body.items.length, 3);
@@ -163,18 +194,10 @@ test('sender ID review: documents, reserved names and the platform decision', as
   const again = await call('sender-document-review-twice', 'POST', `/admin/v1/workspaces/${ws.workspace}/sender-documents/${docs[2]}/review`, { token: state.admin, body: { decision: 'approved' } });
   assert.equal(again.status, 409);
 
-  // Platform decisions require a recent authenticator confirmation.
-  const approve = await call('sender-decision-approve-blocked', 'POST', `/admin/v1/sender-ids/${id}/decision`, { token: state.admin, body: { status: 'approved', reason: 'Brand matches certificate.' } });
-  assert.equal(approve.status, 409);
-  const reject = await call('sender-decision-reject', 'POST', `/admin/v1/sender-ids/${id}/decision`, { token: state.admin, body: { status: 'rejected', reason: 'The authorization letter is unsigned. Upload a signed letter and resubmit.' } });
-  assert.equal(reject.status, 200);
-  assert.deepEqual(reject.body, { id, status: 'rejected' });
-  const seen = await call('customer-sender-after-reject', 'GET', `/v1/sender-ids/${id}`, { token: ws.token, workspace: ws.workspace, headers: { 'x-environment': 'live' } });
-  assert.equal(seen.status, 200);
-  assert.equal(seen.body.status, 'rejected');
-  assert.match(seen.body.rejection_reason, /unsigned/);
-  const submit = await call('sender-submit-not-approved', 'POST', `/admin/v1/sender-ids/${id}/submit`, { token: state.admin, body: { reason: 'Queue provider registration.' } });
-  assert.equal(submit.status, 409);
+  const after = await call('sender-documents-after-review', 'GET', `/admin/v1/workspaces/${ws.workspace}/sender-documents`, { token: state.admin });
+  assert.equal(after.status, 200);
+  const rejected = after.body.items.find((document) => document.id === docs[2]);
+  assert.equal(rejected.review_status, 'rejected');
 });
 
 test('protected sender names block matching requests', async () => {
@@ -182,14 +205,21 @@ test('protected sender names block matching requests', async () => {
   const made = await call('reserved-create', 'POST', '/admin/v1/reserved-sender-ids', { token: state.admin, body: { value, reason: 'Regulated bank brand, needs proof of authorization', category: 'financial', status: 'active', country_iso2: 'KE' } });
   assert.equal(made.status, 201);
   const ws = await verifiedWorkspace('admin-reserved');
-  const attempt = await call('customer-reserved-request', 'POST', '/v1/sender-ids', {
-    token: ws.token, workspace: ws.workspace, headers: { 'x-environment': 'live' },
-    body: { value: `${value.slice(0, 1)}-${value.slice(1)}`.toLowerCase(), kind: 'alphanumeric', use_case: 'transactional', countries: ['KE'], documents: [] },
+  const checkName = () => call('customer-protected-check', 'GET', `/v1/sender-ids/check?value=${value.toLowerCase()}&country=KE`, {
+    token: ws.token, workspace: ws.workspace, headers: { 'x-environment': 'sandbox' },
   });
-  assert.equal(attempt.status, 409);
+  const protectedName = await checkName();
+  assert.equal(protectedName.status, 200);
+  assert.deepEqual(
+    [protectedName.body.available, protectedName.body.reserved, protectedName.body.manual_review_required],
+    [false, true, true],
+  );
   const off = await call('reserved-update', 'PATCH', `/admin/v1/reserved-sender-ids/${made.body.id}`, { token: state.admin, body: { value, reason: 'Regulated bank brand, needs proof of authorization', category: 'financial', status: 'inactive', country_iso2: 'KE' } });
   assert.equal(off.status, 200);
   assert.equal(off.body.status, 'inactive');
+  const cleared = await checkName();
+  assert.equal(cleared.status, 200);
+  assert.equal(cleared.body.reserved, false);
   const del = await call('reserved-delete', 'DELETE', `/admin/v1/reserved-sender-ids/${made.body.id}`, { token: state.admin });
   assert.equal(del.status, 204);
   if (!needOperators) {
@@ -200,7 +230,7 @@ test('protected sender names block matching requests', async () => {
 
 test('KYC review and the live-access gates', async () => {
   const ws = await verifiedWorkspace('admin-kyc');
-  const co = await call('customer-company', 'PUT', '/v1/onboarding/company', { token: ws.token, workspace: ws.workspace, body: { name: 'Acme Clinic Ltd', country_iso2: 'KE', registration_number: 'PVT-2026-0099' } });
+  const co = await call('customer-company', 'PUT', '/v1/onboarding/company', { token: ws.token, workspace: ws.workspace, body: { name: 'Acme Clinic Ltd', country_iso2: 'KE', registration_number: 'PVT-2026-0099', registered_address: '14 Acme Road, Nairobi, Kenya' } });
   assert.equal(co.status, 200);
   const docs = [];
   for (const kind of ['incorporation_certificate', 'proof_of_address', 'director_id']) {
@@ -235,16 +265,19 @@ test('KYC review and the live-access gates', async () => {
   assert.equal(ledger.status, 200);
 });
 
-test('pricing: preview a margin and import a workspace price', async (t) => {
+test('pricing: preview a margin and import a workspace price', async () => {
   const preview = await call('pricing-preview', 'POST', '/admin/v1/pricing/preview-margin', { token: state.admin, body: { cost_amount: '0.62', sell_amount: '0.95', currency: 'KES' } });
   assert.equal(preview.status, 200);
   assert.equal(preview.body.basis, 'quoted_preview');
   const list = await call('pricing-list', 'GET', '/admin/v1/pricing?limit=3', { token: state.admin });
   assert.equal(list.status, 200);
-  const ke = list.body.find((p) => p.country_iso2 === 'KE');
-  assert.ok(ke, 'a Kenya price exists');
+  assert.ok(list.body.length > 0 && list.body.length <= 3);
+  const countries = await rawCall('GET', '/admin/v1/countries', { token: state.admin });
+  assert.equal(countries.status, 200);
+  const ke = countries.body.find((country) => country.iso2 === 'KE');
+  assert.ok(ke, 'Kenya exists independently of the first price page');
   const ws = await verifiedWorkspace('admin-pricing');
-  const csv = `country_id,workspace_id,product,markup_type,markup_value,sell_currency,effective_from,reason\n${ke.country_id},${ws.workspace},sms,absolute_price,0.85,KES,${new Date().toISOString().replace(/\.\d+Z$/, 'Z')},Negotiated rate for annual contract\n`;
+  const csv = `country_id,workspace_id,product,markup_type,markup_value,sell_currency,effective_from,reason\n${ke.id},${ws.workspace},sms,absolute_price,0.85,KES,${new Date().toISOString().replace(/\.\d+Z$/, 'Z')},Negotiated rate for annual contract\n`;
   const form = () => { const fd = new FormData(); fd.append('file', new Blob([csv], { type: 'text/csv' }), 'prices.csv'); fd.append('reason', 'Negotiated rate for annual contract'); return fd; };
   const post = async (token, key) => {
     const res = await fetch(API + '/admin/v1/pricing/import', { method: 'POST', headers: { authorization: `Bearer ${token}`, 'idempotency-key': key }, body: form() });
@@ -252,14 +285,13 @@ test('pricing: preview a margin and import a workspace price', async (t) => {
     if (process.env.DOCS_CAPTURE) appendFileSync(process.env.DOCS_CAPTURE, JSON.stringify({ label: 'pricing-import', method: 'POST', path: '/admin/v1/pricing/import', headers: { 'idempotency-key': key }, body: csv, status: res.status, response: body }) + '\n');
     return { status: res.status, body };
   };
-  const denied = await post(state.admin, `docs-price-${uniq}-a`);
-  assert.equal(denied.status, 403, 'imports need an enrolled authenticator verified in the last ten minutes');
-  if (needOperators) { t.diagnostic(needOperators); return; }
-  const ok = await post(state.totp, `docs-price-${uniq}`);
+  const denied = await withStaleOperatorProof((token) => post(token, `docs-price-${uniq}-a`));
+  assert.deepEqual([denied.status, denied.body.code], [403, 'admin_step_up_required']);
+  const ok = await post(state.admin, `docs-price-${uniq}`);
   assert.equal(ok.status, 200);
   assert.equal(ok.body.imported, 1);
   assert.equal(ok.body.replayed, false);
-  const replay = await post(state.totp, `docs-price-${uniq}`);
+  const replay = await post(state.admin, `docs-price-${uniq}`);
   assert.equal(replay.status, 200);
   assert.equal(replay.body.replayed, true);
   const seen = await call('customer-pricing-override', 'GET', '/v1/pricing?country=KE', { token: ws.token, workspace: ws.workspace, headers: { 'x-environment': 'sandbox' } });
@@ -395,56 +427,60 @@ test('notifications: alert rules and the operator inbox', async () => {
   }
 });
 
-test('customer users: lock, force logout, ban and unban', async (t) => {
+test('customer users: force logout, ban and unban', async () => {
   const ws = await verifiedWorkspace('admin-users');
   const found = await call('users-search', 'GET', `/admin/v1/users?email=${encodeURIComponent(ws.email)}`, { token: state.admin });
   assert.equal(found.status, 200);
   assert.equal(found.body.items.length, 1);
-  const id = found.body.items[0].id;
+  const item = found.body.items[0];
+  assert.ok(item.workspaces.some((workspace) => workspace.id === ws.workspace && workspace.role === 'owner'));
+  const id = item.id;
   const detail = await call('user-detail', 'GET', `/admin/v1/users/${id}`, { token: state.admin });
   assert.equal(detail.status, 200);
-  const noFactor = await call('user-lock-no-totp', 'POST', `/admin/v1/users/${id}/force-logout`, { token: state.admin, body: { reason: 'Suspicious sign-in reported' } });
-  assert.equal(noFactor.status, 403);
-  if (needOperators) { t.diagnostic(needOperators); return; }
-  const logout = await call('user-force-logout', 'POST', `/admin/v1/users/${id}/force-logout`, { token: state.totp, body: { reason: 'Suspicious sign-in reported by the customer' } });
+  const noFactor = await withStaleOperatorProof((token) =>
+    call('user-lock-no-totp', 'POST', `/admin/v1/users/${id}/force-logout`, { token, body: { reason: 'Suspicious sign-in reported' } }));
+  assert.deepEqual([noFactor.status, noFactor.body.code], [403, 'admin_step_up_required']);
+  const logout = await call('user-force-logout', 'POST', `/admin/v1/users/${id}/force-logout`, { token: state.admin, body: { reason: 'Suspicious sign-in reported by the customer' } });
   assert.equal(logout.status, 204);
   const old = await rawCall('GET', '/v1/me', { token: ws.token });
   assert.equal(old.status, 401, 'existing customer sessions are revoked');
-  const ban = await call('user-ban', 'POST', `/admin/v1/users/${id}/ban`, { token: state.totp, body: { reason: 'Account used to send fraudulent messages.' } });
+  const ban = await call('user-ban', 'POST', `/admin/v1/users/${id}/ban`, { token: state.admin, body: { reason: 'Account used to send fraudulent messages.' } });
   assert.equal(ban.status, 204);
   const suspended = await call('workspace-after-ban', 'GET', `/admin/v1/workspaces/${ws.workspace}`, { token: state.admin });
   assert.equal(suspended.body.live_status, 'suspended');
-  const unban = await call('user-unban', 'POST', `/admin/v1/users/${id}/unban`, { token: state.totp, body: { reason: 'Investigation closed, no fraud found.' } });
+  const unban = await call('user-unban', 'POST', `/admin/v1/users/${id}/unban`, { token: state.admin, body: { reason: 'Investigation closed, no fraud found.' } });
   assert.equal(unban.status, 204);
-  const history = await call('user-access-history', 'GET', `/admin/v1/users/${id}/access-history`, { token: state.support });
+  const history = await call('user-access-history', 'GET', `/admin/v1/users/${id}/access-history`, { token: state.support ?? state.admin });
   assert.equal(history.status, 200);
   assert.equal(history.body.items.length, 2);
-  const restore = await call('workspace-restore-sandbox', 'PUT', `/admin/v1/workspaces/${ws.workspace}`, { token: state.ops, body: { live_status: 'sandbox', reason: 'Owner unbanned after review' } });
+  const restore = await call('workspace-restore-sandbox', 'PUT', `/admin/v1/workspaces/${ws.workspace}`, { token: state.ops ?? state.admin, body: { live_status: 'sandbox', reason: 'Owner unbanned after review' } });
   assert.equal(restore.status, 200);
-  const supportLock = await call('user-lock-support', 'POST', `/admin/v1/users/${id}/lock`, { token: state.support, body: { reason: 'support cannot lock' } });
+  if (needOperators) return;
+  const supportLock = await call('user-lock-support', 'POST', `/admin/v1/users/${id}/lock`, { token: state.support ?? state.admin, body: { reason: 'support cannot lock' } });
   assert.equal(supportLock.status, 403);
 });
 
-test('admins: list, invite and revoke', async (t) => {
+test('admins: list, invite and revoke', async () => {
   const list = await call('admins-list', 'GET', '/admin/v1/admins', { token: state.admin });
   assert.equal(list.status, 200);
   assert.ok(list.body.some((a) => a.email === process.env.OPENSMS_ADMIN_EMAIL));
-  const denied = await call('admin-invite-no-totp', 'POST', '/admin/v1/admins/invite', { token: state.admin, body: { email: `docs-invitee-${uniq}@opensms.test`, role: 'support', reason: 'New support hire' } });
-  assert.equal(denied.status, 403);
-  if (needOperators) { t.diagnostic(needOperators); return; }
-  const invite = await call('admin-invite', 'POST', '/admin/v1/admins/invite', { token: state.totp, body: { email: `docs-invitee-${uniq}@opensms.test`, role: 'support', reason: 'New support hire starting Monday' } });
+  const email = fixtureEmail(`docs-invitee-${uniq}`);
+  const denied = await withStaleOperatorProof((token) =>
+    call('admin-invite-no-totp', 'POST', '/admin/v1/admins/invite', { token, body: { email, role: 'support', reason: 'New support hire' } }));
+  assert.deepEqual([denied.status, denied.body.code], [403, 'admin_step_up_required']);
+  const invite = await call('admin-invite', 'POST', '/admin/v1/admins/invite', { token: state.admin, body: { email, role: 'support', reason: 'New support hire starting Monday' } });
   assert.equal(invite.status, 201);
   assert.equal(invite.body.delivery_status, 'pending');
-  const dup = await call('admin-invite-duplicate', 'POST', '/admin/v1/admins/invite', { token: state.totp, body: { email: `docs-invitee-${uniq}@opensms.test`, role: 'support', reason: 'New support hire starting Monday' } });
+  const dup = await call('admin-invite-duplicate', 'POST', '/admin/v1/admins/invite', { token: state.admin, body: { email, role: 'support', reason: 'New support hire starting Monday' } });
   assert.equal(dup.status, 409);
-  // The console's invite and remove forms send no reason; the API refuses both.
-  const noReason = await call('admin-invite-no-reason', 'POST', '/admin/v1/admins/invite', { token: state.totp, body: { email: `docs-noreason-${uniq}@opensms.test`, role: 'support' } });
+  // Direct requests without the required audit reason are refused.
+  const noReason = await call('admin-invite-no-reason', 'POST', '/admin/v1/admins/invite', { token: state.admin, body: { email: `docs-noreason-${uniq}@opensms.test`, role: 'support' } });
   assert.equal(noReason.status, 422);
-  const removeNoReason = await call('admin-remove-no-reason', 'DELETE', '/admin/v1/admins/00000000-0000-4000-8000-000000000000', { token: state.totp });
+  const removeNoReason = await call('admin-remove-no-reason', 'DELETE', '/admin/v1/admins/00000000-0000-4000-8000-000000000000', { token: state.admin });
   assert.equal(removeNoReason.status, 422);
-  const removeMissing = await call('admin-remove-missing', 'DELETE', '/admin/v1/admins/00000000-0000-4000-8000-000000000000', { token: state.totp, body: { reason: 'Contract ended, access no longer needed' } });
+  const removeMissing = await call('admin-remove-missing', 'DELETE', '/admin/v1/admins/00000000-0000-4000-8000-000000000000', { token: state.admin, body: { reason: 'Contract ended, access no longer needed' } });
   assert.equal(removeMissing.status, 404);
-  const revoke = await call('admin-invite-revoke', 'DELETE', `/admin/v1/admins/invitations/${invite.body.id}`, { token: state.totp, body: { reason: 'Hire postponed' } });
+  const revoke = await call('admin-invite-revoke', 'DELETE', `/admin/v1/admins/invitations/${invite.body.id}`, { token: state.admin, body: { reason: 'Hire postponed' } });
   assert.equal(revoke.status, 204);
 });
 
@@ -496,8 +532,8 @@ test('audit log, legal documents and finance reads', async () => {
 });
 
 
-test('console payloads the API refuses (documented known issues)', async () => {
-  // Provider detail form: null base_url and plain-text credentials.
+test('operator forms reject malformed provider, incident and pricing inputs', async () => {
+  // Null base URLs and plain-text credentials are malformed.
   const provider = await call('console-provider-save', 'PATCH', `/admin/v1/providers/${state.provider}`, { token: state.admin, body: { status: 'pending_integration', base_url: null, adapter_config: {}, credentials: 'api-key-123' } });
   assert.equal(provider.status, 400);
   // Incident create dialog: no reason or body, server-owned timestamps (status resolved so nothing is ever public).

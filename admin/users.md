@@ -20,7 +20,7 @@ GET /admin/v1/users?email=admin-users-45793-7-1173%40opensms.test
 
 `password_hash`, `totp_secret_enc` and `phone_e164` are always `null`: secrets and phone numbers are never returned. Pages hold 50 by default, up to 200.
 
-> **Known issue.** The Workspace column in the directory shows "No workspace" for every user, even users who own one. The list endpoint does not return memberships. Open the detail page to see them.
+The directory response includes the `workspaces` membership list for each customer. Open the detail page to inspect workspace access and security history.
 
 ## Read a user's detail
 

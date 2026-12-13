@@ -100,7 +100,7 @@ If your sign-in has expired, the payment-return page explains how to sign in and
 
 Requirements the server checks:
 
-- The payment must be started by a workspace member with a **verified email**. Otherwise you see "payer email must belong to a verified workspace member".
+- For hosted checkout, use the **verified email** on your workspace membership. Otherwise you see "payer email must belong to a verified workspace member".
 - A bank-transfer proof needs **two-factor authentication** turned on for your login. Otherwise you see "Authorized membership and enabled two-factor authentication required."
 
 ![Card checkout refused because the payer's email is not verified](../assets/screens/console/billing/fund-live-card-error.png)

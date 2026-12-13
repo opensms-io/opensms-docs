@@ -2,11 +2,12 @@
 // running docs stack. The console guides are written for people using the web app, but
 // every status they describe comes from one of these calls, so drift fails here first.
 //
-//   OPENSMS_ADMIN_EMAIL=... OPENSMS_ADMIN_PASSWORD=... node --test tests/console.test.mjs
+// With the disposable fixture settings from README.md:
+//   node --test tests/console.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { API, adminToken, call, verifiedWorkspace, setFixtureEmailVerified } from './lib.mjs';
+import { API, adminToken, call, fixtureEmail, verifiedWorkspace, setFixtureEmailVerified } from './lib.mjs';
 
 let n = 0;
 const key = () => `console-docs-${process.pid}-${Date.now()}-${n++}`;
@@ -123,9 +124,13 @@ test('billing: live funding cannot complete on the docs stack', async () => {
   const wallet = await live('GET', '/v1/wallet');
   assert.equal(wallet.body.data[0].environment, 'live');
   assert.equal(wallet.body.data[0].balance, '0.000000');
-  const card = await live('POST', '/v1/wallet/topups', { amount: '1000', currency: 'KES', channel: 'card', email: ws.email });
-  assert.equal(card.status, 403);
-  assert.equal(card.body.detail, 'payer email must belong to a verified workspace member');
+  const topup = { amount: '1000', currency: 'KES', channel: 'card' };
+  const foreignPayer = await live('POST', '/v1/wallet/topups', { ...topup, email: 'unrelated@opensms.test' });
+  assert.equal(foreignPayer.status, 403);
+  assert.equal(foreignPayer.body.detail, 'payer email must belong to a verified workspace member');
+  const card = await live('POST', '/v1/wallet/topups', { ...topup, email: ws.email });
+  assert.equal(card.status, 503);
+  assert.equal(card.body.detail, 'Paystack is not configured');
   const bank = await upload(ws, '/v1/wallet/topups/manual', { amount: '1000', currency: 'KES', __env: 'live' },
     { body: MINI_PDF, type: 'application/pdf', name: 'bank-slip.pdf' });
   assert.equal(bank.status, 403);
@@ -159,17 +164,20 @@ test('go live and verification: checklist, company details, documents, phone, re
   const start = await api('GET', '/v1/onboarding');
   assert.equal(start.body.live_status, 'sandbox');
   assert.equal(start.body.steps.length, 8);
-  assert.ok(start.body.steps.every((s) => s.status === 'pending'));
+  assert.equal(start.body.steps.find((s) => s.step === 'email_verified')?.status, 'approved');
+  assert.ok(start.body.steps.filter((s) => s.step !== 'email_verified').every((s) => s.status === 'pending'));
   const early = await api('POST', '/v1/onboarding/request-live');
   assert.equal(early.status, 422);
-  assert.equal(early.body.detail, 'live sending prerequisites are incomplete');
+  assert.equal(early.body.code, 'application_details_required');
+  assert.equal(early.body.next_path, '/app/go-live');
 
   const blank = await api('PUT', '/v1/onboarding/company', { name: '', country_iso2: 'KE', registration_number: 'x' });
   assert.equal(blank.status, 422);
-  const company = await api('PUT', '/v1/onboarding/company', { name: 'Acme Clinics Ltd', country_iso2: 'KE', registration_number: 'PVT-2026-0042' });
+  const companyDetails = { name: 'Acme Clinics Ltd', country_iso2: 'KE', registered_address: '200 Test Street, Nairobi' };
+  const company = await api('PUT', '/v1/onboarding/company', { ...companyDetails, registration_number: 'PVT-2026-0042' });
   assert.equal(company.status, 200);
   assert.equal(company.body.status, 'submitted');
-  const again = await api('PUT', '/v1/onboarding/company', { name: 'Acme Clinics Ltd', country_iso2: 'KE', registration_number: 'PVT-2026-0043' });
+  const again = await api('PUT', '/v1/onboarding/company', { ...companyDetails, registration_number: 'PVT-2026-0043' });
   assert.equal(again.status, 409);
   assert.equal(again.body.detail, 'company details cannot be resubmitted in the current state');
 
@@ -188,16 +196,15 @@ test('go live and verification: checklist, company details, documents, phone, re
   assert.equal(step('company_details'), 'submitted');
   assert.equal(step('documents_uploaded'), 'submitted');
 
-  // The console posts {phone}; the server only accepts {phone_e164} (recorded as drift).
-  const asConsole = await api('POST', '/v1/onboarding/phone/send', { phone: '+254700000001' });
-  assert.equal(asConsole.status, 400);
-  assert.equal(asConsole.body.detail, 'invalid verification request');
-  const asContract = await api('POST', '/v1/onboarding/phone/send', { phone_e164: '+254700000001' });
-  assert.equal(asContract.status, 503);
+  const phone = await api('POST', '/v1/onboarding/phone/send', { phone_e164: '+254700000001' });
+  assert.equal(phone.status, 404);
+  assert.equal(phone.body.code, 'feature_disabled');
 
+  setFixtureEmailVerified(ws, false);
   const email = await api('POST', '/v1/auth/email/send');
   assert.equal(email.status, 503);
-  assert.equal(email.body.detail, 'email delivery is not configured');
+  assert.equal(email.body.detail, 'Email service unavailable. Please try again in a few minutes.');
+  setFixtureEmailVerified(ws);
 
   const op = await adminToken();
   const reason = 'The registration number does not match the certificate. Please correct it.';
@@ -207,7 +214,7 @@ test('go live and verification: checklist, company details, documents, phone, re
   const company2 = rejected.body.steps.find((s) => s.step === 'company_details');
   assert.equal(company2.status, 'rejected');
   assert.equal(company2.reason, reason);
-  const fixed = await api('PUT', '/v1/onboarding/company', { name: 'Acme Clinics Ltd', country_iso2: 'KE', registration_number: 'PVT-2026-0043' });
+  const fixed = await api('PUT', '/v1/onboarding/company', { ...companyDetails, registration_number: 'PVT-2026-0043' });
   assert.equal(fixed.status, 200);
   // A rejection also sends the documents back, so replace one of them.
   const replaced = await upload(ws, '/v1/onboarding/documents', { kind: 'incorporation_certificate' },
@@ -312,7 +319,7 @@ test('settings: workspace, export, team invitations, deletion rules', async () =
   }
   assert.equal(status, 'ready');
 
-  const inv = await api('POST', '/v1/invitations', { email: `wanjiru-${process.pid}-${Date.now()}@opensms.test`, role: 'developer' });
+  const inv = await api('POST', '/v1/invitations', { email: fixtureEmail(`wanjiru-${process.pid}-${Date.now()}`), role: 'developer' });
   assert.equal(inv.status, 201);
   assert.equal(inv.body.delivery_status, 'not_queued');
   const listed = await api('GET', '/v1/invitations?limit=100');

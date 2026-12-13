@@ -23,7 +23,7 @@ Kenya packages are reviewed as a bundle requiring confirmation on every selected
 
 ## Earlier application flow and recorded examples
 
-The examples below document the earlier direct application path. The current business application and invoice flow above governs newly accepted Kenya packages. Older direct registrations retain their recorded fee and review history.
+The business application and invoice flow above governs new registrations. Uploading legacy attachments and calling `POST /v1/sender-ids` directly returns `409 new sender registrations require a business application` and creates no operator queue entry. Older direct registrations retain their recorded fee and review history. The historical examples below describe how to review those records.
 
 ## How an application moves
 

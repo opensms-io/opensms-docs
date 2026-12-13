@@ -8,7 +8,7 @@ A workspace is one customer account: its members, wallet, messages and sending s
 
 Every new workspace starts in **sandbox**. It moves to live like this. Steps 1 to 3 are done by the customer, the rest by operators.
 
-1. The owner verifies their email and submits **company details** (name, country, registration number).
+1. The owner verifies their email and submits **company details** (name, country, registration number and registered address).
 2. The owner uploads the three **KYC documents**: incorporation certificate, proof of address and director ID.
 3. Each file is scanned for malware. Only files that come back `clean` can be reviewed.
 4. An ops operator **reviews each document** (approve or reject), then **approves or rejects KYC** for the workspace.

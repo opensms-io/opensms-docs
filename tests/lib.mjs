@@ -10,6 +10,15 @@ import { execFileSync } from 'node:child_process';
 export const API = process.env.OPENSMS_API ?? 'http://127.0.0.1:18180';
 
 let counter = 0;
+const fixtureDSN = process.env.OPENSMS_FIXTURE_DSN;
+const localAPI = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(API).hostname);
+export const fixtureUnavailable = (!fixtureDSN || !localAPI) &&
+  'set OPENSMS_FIXTURE_DSN and use a loopback API for verified fixtures';
+
+/** Use the loopback host's local address record for isolated fixtures. */
+export function fixtureEmail(localPart) {
+  return `${localPart}@${fixtureUnavailable ? 'opensms.test' : 'localhost'}`;
+}
 
 /** Call the API. Returns { status, headers, body } and never throws on HTTP errors. */
 export async function call(method, path, { token, workspace, body, headers = {} } = {}) {
@@ -27,7 +36,7 @@ export async function call(method, path, { token, workspace, body, headers = {} 
 /** A brand-new account and sandbox workspace, so tests never share state. */
 export async function freshWorkspace(label = 'docs') {
   counter += 1;
-  const email = `${label}-${process.pid}-${counter}-${Math.floor(performance.now())}@opensms.test`;
+  const email = fixtureEmail(`${label}-${process.pid}-${counter}-${Math.floor(performance.now())}`);
   const password = 'Docs-Test-Passw0rd-2026!';
   const res = await call('POST', '/v1/auth/signup', {
     body: { email, password, country_iso2: 'KE', workspace_name: `Docs ${label}` },
@@ -35,11 +44,6 @@ export async function freshWorkspace(label = 'docs') {
   if (res.status !== 201) throw new Error(`signup failed: ${res.status} ${JSON.stringify(res.body)}`);
   return { email, password, token: res.body.token, workspace: res.body.workspace.id, session: res.body };
 }
-
-const fixtureDSN = process.env.OPENSMS_FIXTURE_DSN;
-const localAPI = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(API).hostname);
-export const fixtureUnavailable = (!fixtureDSN || !localAPI) &&
-  'set OPENSMS_FIXTURE_DSN and use a loopback API for verified fixtures';
 
 /** Set verification for a synthetic owner created by this test suite. */
 export function setFixtureEmailVerified(ws, verified = true) {

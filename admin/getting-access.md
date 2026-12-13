@@ -138,7 +138,7 @@ A wrong password returns `401` with no hint about which part was wrong. Eight fa
 Actions marked "fresh code" in the [roles table](README.md#actions-that-need-a-fresh-authenticator-code) need a code entered on this session in the last ten minutes. When the window has run out you get `403` with a detail such as:
 
 ```json
-403 {"type":"about:blank","title":"Forbidden","status":403,"detail":"Current superadmin and fresh TOTP required."}
+403 {"type":"https://api.opensms.io/problems/admin_step_up_required","title":"Forbidden","status":403,"detail":"Verify your authenticator to continue this admin action.","code":"admin_step_up_required"}
 ```
 
 Through the API, post a new code to `/admin/v1/auth/2fa/verify` with your current session token as the bearer. The server refreshes the ten-minute window on that same session: the response returns the **same** `token` you sent (keep using it) and the same `expires_at`, because the session's 12-hour lifetime does not move. Only the login challenge token is swapped for a new one. Verified on the docs stack: a re-verify answered `200` with `"verified":true`, the identical token and the identical `expires_at`.
@@ -149,7 +149,7 @@ Authorization: Bearer <your current session token>
 {"code":"<current six-digit code>"}
 ```
 
-> **Known issue.** The console has no "re-enter code" prompt. When an action answers `403 ... fresh TOTP required` (or similar), sign out, sign in again with a new code, and do the action within ten minutes.
+When the API returns `admin_step_up_required`, the console can prompt for a fresh authenticator code and then continue the pending action. A permission denial will still require the correct operator role.
 
 ## Invitations
 

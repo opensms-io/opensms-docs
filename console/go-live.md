@@ -1,6 +1,6 @@
 # Go live
 
-Open **Go live** under **Workspace** (`/app/go-live`). Choose **Developer activation** for shared-sender live access, or **Business verification** to verify a registered business or company and register your own sender ID.
+Open **Go live** under **Workspace** (`/app/go-live`). Choose **Developer activation** for shared-sender live access, or **Business verification** to submit your identity and project for review. A verified registered business or company can then apply for its own sender ID.
 
 ![Go live page showing the four developer activation checks and the Business verification tab](../assets/screens/console/go-live/developer-activation.png)
 
@@ -10,9 +10,9 @@ The workspace owner completes the **Send live messages without a business** chec
 
 After activation you can send as **OPENSMS** or **TextSMS** on eligible routes. Select **Create a live key** for API sending. Verify a business to register your own sender and use routes that require one.
 
-## Apply with a business identity
+## Apply with a saved or new identity
 
-For a registered sender, choose or create a registered business or company identity. An already live developer workspace can select **Verify a business to use your own sender ID** from the same page.
+To request workspace approval, choose an eligible saved identity or create one. An individual identity can support workspace approval. For a registered sender, use a registered business or company with supporting evidence. An already live developer workspace can select **Verify a business to use your own sender ID** from the same page.
 
 ![Business verification tab showing the four application stages and the Individual, Registered business and Company choices](../assets/screens/console/go-live/business-verification.png)
 
@@ -23,4 +23,4 @@ For a registered sender, choose or create a registered business or company ident
 
 The identity profile stores the reviewed legal details and evidence. The application also records how the workspace will use SMS. If your workspace is already live, you can save a draft and keep your existing access. If submission requires pausing live access, the form asks you to acknowledge the pause.
 
-After approval, [register the sender](sender-ids.md) for the intended destinations and check its network status. Use the live wallet to pay for traffic and handle any sender registration fee from the sender invoice. See [Billing](billing.md) for funding and [Going live](../getting-started/going-live.md#create-a-live-key-and-check-readiness) for key creation and readiness checks.
+After approval of your business evidence, [register the sender](sender-ids.md) for the intended destinations and check its network status. Use the live wallet to pay for traffic and handle any sender registration fee from the sender invoice. See [Billing](billing.md) for funding and [Going live](../getting-started/going-live.md#create-a-live-key-and-check-readiness) for key creation and readiness checks.

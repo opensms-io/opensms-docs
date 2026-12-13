@@ -10,12 +10,10 @@ tracked on GitHub; when one is fixed, the matching guide is updated and the entr
 
 | Issue | What happens | Where |
 |---|---|---|
-| Phone verification on Go live always fails | The console posts `{phone}` and `{code}`; the API requires `phone_e164`, and `challenge_id` with the code, and rejects unknown fields. Every attempt answers `invalid verification request`. | `frontend/src/lib/api/endpoints.ts:344-349`, `api/internal/onboarding/phone.go:64-80` |
 | Batch send upload always fails | Uploading any CSV on **Messages > Batch send** answers "The requested endpoint was not found."; the console posts to a route the API does not serve. `POST /v1/messages/batch` works. | console batch upload (found while writing the Messages guide) |
 | Suppression list import always fails | The console uploads a multipart file; the API accepts only JSON `{items: [...]}`. ([frontend#41](https://github.com/opensms-io/frontend/issues/41)) | `frontend/src/lib/api/endpoints.ts:1013-1016` |
 | Sandbox magic numbers are described wrongly | The Sandbox page says `+254700000002` fails, `003` expires and `004` stays sent. The mock provider actually delivers `+2547000000NN`, fails `+2547000001NN` (carrier_rejected) and expires `+2547000002NN` (dlr_timeout). ([frontend#74](https://github.com/opensms-io/frontend/issues/74)) | `frontend/src/routes/app/Sandbox.tsx:30-40`, `api/internal/providers/mock/mock.go:62-64` |
 | Compliance rules show the wrong country | Quiet hours and Content rules show the first active country (United Kingdom locally), not the workspace's markets, so Kenya's rules are invisible. | `frontend/src/routes/app/Compliance.tsx` |
-| Workspace country shows a UUID | `/v1/workspace` returns `country_id`; `/v1/countries` has no `id` to match it. | `frontend/src/routes/app/settings/Workspace.tsx` |
 | Export expiry reads "Download it before just now" | A future expiry is rendered with a past-tense relative time. | `frontend/src/routes/app/settings/Workspace.tsx` |
 | "Cancel deletion" disappears after a reload | Deletion-pending is local state, while the server-side deletion stays scheduled for 30 days. | `frontend/src/routes/app/settings/Workspace.tsx`, `api/internal/account/deletion.go` |
 | Sandbox owners without 2FA cannot delete a workspace | The server always requires 2FA for deletion; the console only expects it for live workspaces. | `api/internal/account/deletion.go`, `frontend/src/lib/auth/can.ts` |
@@ -24,7 +22,6 @@ tracked on GitHub; when one is fixed, the matching guide is updated and the entr
 | Legal gate stayed up after acceptance through the API | Observed once: the gate cleared only after Accept all in the browser. Not root-caused. | `frontend/src/components/auth/LegalGate.tsx` |
 | Keys labelled "Full access" without owner scopes | The label compares scope counts, not the scopes themselves. | `frontend/src/routes/app/ApiKeys.tsx:69` |
 | Several finished pages are hidden from the menu | OTP, Inbound, Contacts, Templates, Numbers and Usage are `hidden: true` in the rail; the guides give their addresses. | `frontend/src/components/ui/Rail.tsx:98-119` |
-| Verification documents render raw HTML | Status lines and preview buttons are unstyled; "Previous versions" shows with no versions. | `frontend/src/routes/app/verification/Documents.tsx` |
 | Developer text on the Notifications page | "Live connection: closed (0 events)" is shown to customers. | `frontend/src/routes/app/settings/Notifications.tsx` |
 | Sandbox wallet shows 0 right after signup | The reset worker funds the 10,000 KES sandbox balance asynchronously. | wallet reset worker |
 

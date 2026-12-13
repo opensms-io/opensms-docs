@@ -25,9 +25,7 @@ The invitee must already have a customer account on opensms with a verified emai
 1. Sign in again if your last code is more than ten minutes old.
 2. Click **Invite admin**.
 3. Enter the **Email** and choose the **Role** (`superadmin`, `ops`, `finance` or `support`).
-4. Send.
-
-> **Known issue.** The console's invite form sends only email and role. The API also requires a `reason` (5 to 1000 characters), so the form fails with `422 Valid email, role and reason required.` Invite through the API until the form is fixed.
+4. Enter an audit reason of 5 to 1000 UTF-8 bytes and send.
 
 API (real calls):
 
@@ -43,7 +41,7 @@ POST /admin/v1/admins/invite
 - `delivery_status: pending` means the invitation email is **queued**, not delivered or accepted. It goes out only when `OPENSMS_EMAIL_DELIVERY_ENABLED=true` and `OPENSMS_ADMIN_CONSOLE_URL` is set (both off on the docs stack, so nothing was sent).
 - Invitations expire after 24 hours.
 - A second invitation to someone who is already an operator or already invited returns `409 Active admin or pending invitation already exists.`
-- Without a fresh code: `403 Current superadmin access and admin two-factor verification within ten minutes required.`
+- A session with stale authenticator proof receives `403 admin_step_up_required`.
 
 ### Revoke an invitation
 
@@ -54,7 +52,7 @@ DELETE /admin/v1/admins/invitations/ff8930ee-dcb2-4540-b88c-79feb77db8f9
 {"reason":"Hire postponed"}
 ```
 
-`204 No Content`. There is no console button for this. Like inviting, it needs a fresh authenticator code.
+`204 No Content`. In the console, open the invitation actions and choose **Revoke**, then enter the reason. Like inviting, it needs a fresh authenticator code.
 
 ## Accepting an invitation
 
@@ -70,7 +68,7 @@ The email link opens `/admin/invitations/accept?token=...` or `/admin/invitation
 
 Removal deactivates the operator at once: their sessions and pending invitations are revoked and they can no longer sign in. Their customer account and history are kept. You cannot remove yourself, and the last active superadmin cannot be removed (the console disables **Remove** for them).
 
-> **Known issue.** The console sends the removal without the required JSON `{"reason": ...}` body, so it fails with `422 Removal reason required.` Remove through the API:
+Enter an audit reason when confirming removal. The API also requires it:
 
 ```http
 DELETE /admin/v1/admins/11b9a7af-2dc1-455f-8f96-4b4ac7d15b3a
