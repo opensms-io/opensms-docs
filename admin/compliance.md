@@ -90,6 +90,16 @@ Real entry from the docs stack (the response is `{items, next_cursor}`):
 
 To retry one, `POST /admin/v1/broker/dead-letters/{event_id}/replay` with `{"workspace_id","environment","generation","reason"}` and an `Idempotency-Key`. It needs an ops or superadmin operator with an authenticator code entered in the last ten minutes (an operator with no authenticator gets `403 Current operations session required.`; one whose last code is more than ten minutes old gets `403 Recent operations two-factor session required.`). A new request answers `202 {"replay_id":"..."}`, a repeat with the same key `200` with the same ID, and a changed `generation` `409 Dead-letter generation changed.` A successful replay was not run for these docs, because the docs operator has no authenticator.
 
+## Sender purpose incidents
+
+Operators with the `ops` or `superadmin` role can review sender-purpose observations when the feature is enabled. The incident includes the recorded route and purpose context. Its evidence uses references and reason codes without copying message bodies. Observations go to human review.
+
+- `GET /admin/v1/sender-misuse/incidents` lists incidents. Filter by `state` and use `limit` to bound the results.
+- `GET /admin/v1/sender-misuse/incidents/{id}` returns the incident, its latest evidence and review history.
+- `POST /admin/v1/sender-misuse/incidents/{id}/review` records an outcome with `state` and a reason. The result can be `confirmed_misuse`, `false_positive` or `resolved`, subject to the current state.
+
+See the [sender purpose observation runbook](https://github.com/opensms-io/api/blob/main/docs/sender-purpose-observation.md) for review steps and manual enforcement.
+
 ## Related
 
 - [Routes](routes.md): the DLR timeout per route.
