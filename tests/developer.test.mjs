@@ -3,8 +3,8 @@
 // are extracted and executed, so the published snippets are the tested snippets.
 //
 // Local stack facts these tests pin (see the pages for why):
-//   - email delivery is off, so no owner can verify email and every sandbox send is
-//     refused with 403 "email verification is required for sandbox sending";
+//   - email delivery is off. The successful quickstart uses a verified database fixture;
+//     other fresh owners encounter the sandbox email gate.
 //   - webhook delivery, file scanning and payments are off.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -93,7 +93,7 @@ test('quickstart: email verification cannot complete on the local stack', async 
   assert.equal(verify.body.detail, 'invalid or expired verification code');
 });
 
-test('quickstart: default key scopes, curl, Node and Python snippets hit the email gate', async () => {
+test('quickstart: an unverified owner cannot send with a sandbox key', async () => {
   const ws = await freshWorkspace('dev-qs');
   const key = await mintKey(ws, { label: 'quickstart' });
   assert.match(key.key, /^sk_test_[A-Za-z0-9_-]{32}$/);
@@ -101,7 +101,10 @@ test('quickstart: default key scopes, curl, Node and Python snippets hit the ema
   const env = { OPENSMS_API_KEY: key.key };
 
   const curl = run('sh', ['-c', snippet('getting-started/quickstart.md', 'quickstart-curl')], env);
-  assert.equal(JSON.parse(curl.stdout).detail, GATE);
+  assert.equal(curl.status, 0, curl.stderr);
+  const [body, status] = curl.stdout.trim().split('\n');
+  assert.equal(status, '403');
+  assert.equal(JSON.parse(body).detail, GATE);
 
   const dir = scratch();
   writeFileSync(join(dir, 'send.mjs'), snippet('getting-started/quickstart.md', 'quickstart-node'));
@@ -117,6 +120,58 @@ test('quickstart: default key scopes, curl, Node and Python snippets hit the ema
 
   const list = JSON.parse(run('sh', ['-c', snippet('getting-started/quickstart.md', 'quickstart-list')], env).stdout);
   assert.deepEqual(list, { items: [], next_cursor: null });
+});
+
+const fixtureDSN = process.env.OPENSMS_FIXTURE_DSN;
+const localAPI = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(API).hostname);
+
+test('quickstart: verified sandbox send returns 201 and the same ID can be read', {
+  skip: (!fixtureDSN || !localAPI) && 'set OPENSMS_FIXTURE_DSN and use a loopback API to verify the sandbox example',
+}, async () => {
+  const ws = await freshWorkspace('dev-qs-verified');
+  const userID = ws.session.user_id;
+  assert.match(userID, /^[a-f0-9-]{36}$/);
+  assert.match(ws.workspace, /^[a-f0-9-]{36}$/);
+  const fixture = run('psql', [fixtureDSN, '-X', '-v', 'ON_ERROR_STOP=1', '-qc',
+    `update users set email_verified_at = now() where id = '${userID}';
+    insert into onboarding_states(workspace_id, step, status, updated_by)
+    values('${ws.workspace}', 'email_verified', 'approved', '${userID}')
+    on conflict(workspace_id, step) do update set status = 'approved';`]);
+  assert.equal(fixture.status, 0, fixture.stderr);
+
+  const key = await mintKey(ws, { label: 'quickstart verified', test: true, scopes: ['messages:read', 'messages:write'] });
+  assert.match(key.key, /^sk_test_/);
+  assert.deepEqual(key.key_info.scopes, ['messages:read', 'messages:write']);
+  const env = { OPENSMS_API_KEY: key.key };
+  const page = 'getting-started/quickstart.md';
+
+  function curlExample(name, snippetEnv) {
+    const result = run('sh', ['-c', snippet(page, name)], snippetEnv);
+    assert.equal(result.status, 0, result.stderr);
+    const [body, status] = result.stdout.trim().split('\n');
+    return { body: JSON.parse(body), status: Number(status) };
+  }
+
+  const sent = curlExample('quickstart-curl', env);
+  assert.equal(sent.status, 201, JSON.stringify(sent.body));
+  assert.match(sent.body.id, /^[a-f0-9-]{36}$/);
+  assert.equal(sent.body.to, '+254700000001');
+  assert.equal(sent.body.status, 'queued');
+  assert.equal(sent.body.price, '0');
+  assert.equal(sent.body.currency, 'KES');
+
+  const lookupEnv = { ...env, MESSAGE_ID: sent.body.id };
+  let lookup;
+  const deadline = Date.now() + 15_000;
+  do {
+    lookup = curlExample('quickstart-get', lookupEnv);
+    assert.equal(lookup.status, 200, JSON.stringify(lookup.body));
+    assert.equal(lookup.body.id, sent.body.id);
+    if (lookup.body.status !== 'queued') break;
+    await sleep(250);
+  } while (Date.now() < deadline);
+  assert.equal(lookup.body.status, 'delivered');
+  assert.equal(lookup.body.to, sent.body.to);
 });
 
 // ---------------------------------------------------------------- authentication

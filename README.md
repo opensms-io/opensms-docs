@@ -85,7 +85,7 @@ npm test
 
 Optional: `OPENSMS_SDK_DIR` (a built copy of `@opensms/sdk`) runs the SDK example, and
 `OPENSMS_DOCS_OPERATORS` (a JSON file of role operators) runs the role checks in the operator tests.
-Tests that need them are skipped when they are unset.
+Set `OPENSMS_FIXTURE_DSN` to the owner connection string for the disposable local database to run the verified sandbox quickstart. The test uses `psql` to verify only the fixture owner that it creates. Tests that need optional settings are skipped when they are unset.
 
 Screenshots are taken with `node scripts/shoot.mjs` against a running web app; see the comment at
 the top of that script.

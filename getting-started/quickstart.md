@@ -2,7 +2,7 @@
 
 This guide takes you from nothing to a sandbox message in about five minutes: create an account, verify your email, mint a sandbox API key, send a message and check its status. It is for developers trying OpenSMS for the first time.
 
-> **About the example output.** Every response on this page was returned by a running OpenSMS API (secrets are shortened). The workspace used for them had not verified its owner's email, and an unverified workspace cannot send, so steps 4 and 5 show the `403` refusal and an empty message list. No successful send is reproduced here. The `201` response is described field by field in the API reference: the [`POST /v1/messages` responses](../reference/api/messages.md#post-v1messages) and the [Message schema](../reference/api/schemas.md#message).
+> **About the example output.** The send and lookup use a verified sandbox workspace and a test key with message read and write permissions. Example IDs are sanitized and no real credentials or live traffic are used.
 
 You need `curl`. From step 4 on, every example also has a tab for each [official SDK](../integrate/sdk.md): install the one for your language to follow along in code.
 
@@ -117,7 +117,7 @@ You can also create keys in the console under **Developer > API keys**:
 <!-- tabs label="Send a message" -->
 <!-- test:quickstart-curl -->
 ```sh tab="cURL" title="Terminal"
-curl -s -X POST $OPENSMS_API/v1/messages \
+curl -sS -w '\n%{http_code}\n' -X POST "$OPENSMS_API/v1/messages" \
   -H "authorization: Bearer $OPENSMS_API_KEY" \
   -H 'content-type: application/json' \
   -H 'idempotency-key: quickstart-001' \
@@ -235,15 +235,19 @@ print(message.id, message.status ?? "")
 
 The SDK clients (0.1.1 and later) call `https://opensms.io` by default; the [SDK guide](../integrate/sdk.md#client-setup) shows how to point them at another origin.
 
-With a verified email this returns `201 Created` and the message object, with `status` `queued` and `price` `0`. That response was not captured for this page (see the note at the top); its fields are in the [Message schema](../reference/api/schemas.md#message), and [sending messages](../integrate/sending-messages.md#response) explains each one.
-
-If the owner's email is not verified yet, the same call is refused (the SDKs raise their error type with `status` 403 and this `detail`):
+The API returns **HTTP 201 Created**. The example shows selected response fields:
 
 ```json
-{"type":"about:blank","title":"Forbidden","status":403,"detail":"email verification is required for sandbox sending"}
+{
+  "id": "00000000-0000-4000-8000-000000000001",
+  "to": "+254700000001",
+  "status": "queued",
+  "price": "0",
+  "currency": "KES"
+}
 ```
 
-The response also carries an `X-Request-Id` header. It identifies the recorded rejection; quote it to support.
+`queued` means the API accepted the message and queued it for processing. Keep the returned `id` to look up its status. See the [Message schema](../reference/api/schemas.md#message) for the full response.
 
 ### Without an SDK: Node
 
@@ -281,12 +285,6 @@ try {
 }
 ```
 
-If the owner's email is not verified yet, it prints the refusal:
-
-```text
-$ OPENSMS_API_KEY=sk_test_OHtA3aYT... node send.mjs
-opensms error 403 {"type":"about:blank","title":"Forbidden","status":403,"detail":"email verification is required for sandbox sending"}
-```
 
 ### Without an SDK: Python
 
@@ -314,22 +312,43 @@ if not res.ok:
     sys.exit(1)
 message = res.json()
 print("accepted", message["id"], message["status"])
-current = session.get(f"{API}/v1/messages/{message['id']}", timeout=10).json()
-print("status now", current["status"])
+lookup = session.get(f"{API}/v1/messages/{message['id']}", timeout=10)
+lookup.raise_for_status()
+print("status now", lookup.json()["status"])
 ```
 
-If the owner's email is not verified yet, it prints the refusal:
-
-```text
-$ OPENSMS_API_KEY=sk_test_OHtA3aYT... python3 send.py
-opensms error 403 {"type":"about:blank","title":"Forbidden","status":403,"detail":"email verification is required for sandbox sending"}
-```
 
 In production code, derive the idempotency key from your own operation (for example `order-1001-shipped`) instead of a random UUID, so that a retry after a crash reuses it.
 
 ## 5. Check the status
 
-Read one message with `GET /v1/messages/{id}`, or list recent ones:
+Set `MESSAGE_ID` to the ID from step 4 and read that message. Use the ID from your own response when following along.
+
+```sh
+export MESSAGE_ID=00000000-0000-4000-8000-000000000001
+```
+
+<!-- test:quickstart-get -->
+```sh
+curl -sS -w '\n%{http_code}\n' "$OPENSMS_API/v1/messages/$MESSAGE_ID" \
+  -H "authorization: Bearer $OPENSMS_API_KEY"
+```
+
+The lookup returns **HTTP 200 OK** with the same ID. This example shows selected fields after the sandbox simulation completes:
+
+```json
+{
+  "id": "00000000-0000-4000-8000-000000000001",
+  "to": "+254700000001",
+  "status": "delivered",
+  "price": "0",
+  "currency": "KES"
+}
+```
+
+An immediate lookup may still return `queued`. In sandbox, `delivered` means the mock provider simulated a delivery report. Live delivery reports come from the carrier. Sandbox sends never reach a handset.
+
+You can also list recent messages:
 
 <!-- tabs label="List messages" -->
 <!-- test:quickstart-list -->
@@ -431,11 +450,7 @@ for message in page.items {
 ```
 <!-- /tabs -->
 
-```json
-{"items":[],"next_cursor":null}
-```
-
-This list is empty because nothing had been sent from the workspace yet. Once a send is accepted, the message appears in `items`.
+The list includes the accepted message in `items`. Use the single-message lookup above when you already have its ID.
 
 In the sandbox, a built-in mock provider settles each message moments after it is accepted, based on the destination number:
 
@@ -449,6 +464,16 @@ In the sandbox, a built-in mock provider settles each message moments after it i
 Sandbox messages go straight from `queued` to their final status; they do not stop at `sent`.
 
 To be told about status changes instead of polling, add a [webhook](../integrate/delivery-reports-and-webhooks.md) or open a [realtime](../integrate/realtime.md) connection.
+
+## Troubleshooting
+
+If the workspace owner's email is unverified, the send returns **HTTP 403 Forbidden**:
+
+```json
+{"type":"about:blank","title":"Forbidden","status":403,"detail":"email verification is required for sandbox sending"}
+```
+
+Have the workspace owner request a fresh email code and complete [step 2](#2-verify-your-email-address). Then retry the same send with the same test key and `Idempotency-Key`. If the request still fails, quote its `X-Request-Id` when contacting support.
 
 ## Next steps
 
