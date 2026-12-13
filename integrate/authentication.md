@@ -224,7 +224,7 @@ Ask the server which scopes you may grant, instead of hardcoding the list. `GET 
 {
   "environments": ["sandbox", "live"],
   "scopes": [
-    "analytics:read", "compliance:manage", "compliance:read", "contacts:manage", "keys:admin",
+    "analytics:read", "compliance:manage", "compliance:read", "contacts:manage",
     "lookup:read", "lookup:request", "messages:read", "messages:write", "numbers:manage",
     "numbers:read", "pricing:read", "realtime:read", "sender-ids:read", "sender-ids:write",
     "senders:manage", "templates:manage", "wallet:read", "wallet:topup", "wallet:write",
@@ -259,7 +259,8 @@ A developer gets `"environments": ["sandbox"]` and only the scopes marked "yes" 
 | `numbers:manage` | Buy and release numbers, change number rules | no |
 | `compliance:read` | `GET /v1/compliance/suppressions`, `GET /v1/content-rules` | no |
 | `compliance:manage` | Add suppressions | no |
-| `keys:admin` | Accepted when creating a key, but no endpoint currently accepts it: key management is session only | no |
+
+Key management requires a session. Creating a key with the legacy `keys:admin` scope returns `unsupported_key_scope`.
 
 A key without the needed scope is refused. The status is `403` on most endpoints (for example `"wallet access denied"`), but the message and OTP endpoints answer `401` with `"insufficient scope"`.
 

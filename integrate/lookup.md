@@ -20,18 +20,18 @@ curl -s --get "$OPENSMS_API/v1/lookup/quote" \
   -H "authorization: Bearer $OPENSMS_API_KEY"
 ```
 
-The response includes `to`, `country`, `price`, `currency`, `cached`, `fresh`, `checked_at` and `available`. An unavailable quote means the lookup cannot be requested at that time. A cached quote may have a saved check date. When creating the check, send `expected_price` and `expected_currency` together with the values from this quote. If the price changes between quoting and requesting, the API returns `409` before holding funds. Request a fresh quote and decide whether to continue.
+The response includes `to`, `country`, `price`, `currency`, `cached`, `fresh`, `checked_at`, `free_repeat_until` and `available`. An unavailable quote means the lookup cannot be requested at that time. A cached quote may have a saved check date. A sandbox quote returns `"0"` for the price and `null` for `free_repeat_until`. When creating the check, send `expected_price` and `expected_currency` together with the values from this quote. If the price changes between quoting and requesting, the API returns `409` before holding funds. Request a fresh quote and decide whether to continue.
 
 `POST /v1/lookup` with a key that has `lookup:request` (or an owner, admin or developer session with `X-Workspace-ID` and `X-Environment`). `Idempotency-Key` is required (up to 200 characters).
 
 <!-- tabs label="Request a lookup" -->
 <!-- test:lookup-curl -->
 ```sh tab="cURL" title="Terminal"
-# Use expected_price and expected_currency returned by the quote. KES 4 shown here.
+# Set LOOKUP_PRICE and LOOKUP_CURRENCY from the quote.
 curl -s -X POST $OPENSMS_API/v1/lookup \
   -H "authorization: Bearer $OPENSMS_API_KEY" -H 'content-type: application/json' \
   -H 'idempotency-key: lookup-1' \
-  -d '{"to":"+254700000001","expected_price":"4.000000","expected_currency":"KES"}'
+  -d "{\"to\":\"+254700000001\",\"expected_price\":\"${LOOKUP_PRICE}\",\"expected_currency\":\"${LOOKUP_CURRENCY}\"}"
 ```
 
 ```ts tab="TypeScript" logo="typescript" title="lookup.ts"
@@ -133,12 +133,11 @@ Real sandbox response (`200`):
   "carrier": null,
   "ported": null,
   "valid": null,
-  "source": "mock",
   "price": "0.000000",
   "currency": "KES",
   "checked_at": "2026-09-24T07:27:19.372266+03:00",
   "cached": false,
-  "fresh": false
+  "fresh": true
 }
 ```
 
@@ -280,17 +279,19 @@ returns the same object as above. You can also subscribe to the `lookup.complete
 
 ## Idempotency
 
-The SDK snippets below show the basic create call. The quote-precondition fields are currently available through the REST API and will be added to SDK models in a follow-up.
+The SDK snippets show the basic create call. Use the REST API to send the quote-precondition fields.
 
-The key is scoped to the workspace and environment. The same key with the same number returns the original operation (same `id`, no second charge). The same key with a different number is refused. Use a new key only for a genuinely new intended check, never to retry an `unknown` operation:
+The key is scoped to the workspace and environment. Retry with the same key, number and quoted terms (including the original price string) to recover the original operation and ID without a second charge. A different number or different quote terms for that key returns a conflict:
 
 ```json
-{"type":"about:blank","title":"Conflict","status":409,"detail":"idempotency_conflict"}
+{"type":"https://api.opensms.io/problems/idempotency_conflict","title":"Conflict","status":409,"detail":"idempotency_conflict","code":"idempotency_conflict"}
 ```
+
+Use a new key only for a genuinely new intended check. To recover an `unknown` operation, read its status by ID.
 
 ## Errors
 
-| Status | `detail` | Meaning |
+| Status | `code` or `detail` | Meaning |
 | --- | --- | --- |
 | `400` | `Idempotency-Key is required and bounded to 200 characters` | Missing header. |
 | `400` | `Expected {to}.` | Body is not a lookup request (unknown fields are refused). |

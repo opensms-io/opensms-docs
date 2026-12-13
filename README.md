@@ -87,7 +87,7 @@ npm test
 
 Optional: `OPENSMS_SDK_DIR` (a built copy of `@opensms/sdk`) runs the SDK example, and
 `OPENSMS_DOCS_OPERATORS` (a JSON file of role operators) runs the role checks in the operator tests.
-The suite uses `psql` and `OPENSMS_FIXTURE_DSN` to verify synthetic owners it creates in the disposable local database. Tests that need optional settings are skipped when they are unset.
+Run the integration suite with email delivery disabled. The suite uses `psql` and `OPENSMS_FIXTURE_DSN` to verify synthetic owners in the disposable local database. With that connection and a loopback API, fixture signups use `@localhost` addresses. Tests that need optional settings are skipped when they are unset.
 
 Screenshots are taken with `node scripts/shoot.mjs` against a running web app; see the comment at
 the top of that script.

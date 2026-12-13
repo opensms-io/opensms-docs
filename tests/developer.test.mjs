@@ -15,7 +15,7 @@ import { join, dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { API, call, freshWorkspace, verifiedWorkspace, fixtureUnavailable, setFixtureEmailVerified, mintKey, adminToken } from './lib.mjs';
+import { API, call, freshWorkspace, verifiedWorkspace, fixtureEmail, fixtureUnavailable, setFixtureEmailVerified, mintKey, adminToken } from './lib.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGES = [
@@ -67,7 +67,7 @@ test('developer pages: no em dashes, every relative link and image resolves', ()
 // ---------------------------------------------------------------- quickstart
 
 test('quickstart: signup returns a session and a sandbox workspace', async () => {
-  const email = `dev-qs-${randomUUID()}@opensms.test`;
+  const email = fixtureEmail(`dev-qs-${randomUUID()}`);
   const res = await call('POST', '/v1/auth/signup', { body: { email, password: 'Quickstart-Passw0rd-2026!', country_iso2: 'KE', workspace_name: 'Acme Dev' } });
   assert.equal(res.status, 201);
   assert.match(res.body.token, /^sess_/);
@@ -77,7 +77,7 @@ test('quickstart: signup returns a session and a sandbox workspace', async () =>
   const again = await call('POST', '/v1/auth/signup', { body: { email, password: 'Quickstart-Passw0rd-2026!', country_iso2: 'KE' } });
   assert.equal(again.status, 409);
   assert.equal(again.body.detail, 'account already exists');
-  const weak = await call('POST', '/v1/auth/signup', { body: { email: `weak-${randomUUID()}@opensms.test`, password: 'short', country_iso2: 'KE' } });
+  const weak = await call('POST', '/v1/auth/signup', { body: { email: fixtureEmail(`weak-${randomUUID()}`), password: 'short', country_iso2: 'KE' } });
   assert.equal(weak.status, 400);
   assert.equal(weak.body.code, 'validation_failed');
   assert.deepEqual(weak.body.errors.password, ['Use a password between 8 and 1024 bytes.']);
@@ -168,13 +168,13 @@ test('authentication: scope catalog, scope errors and secret shown once', async 
   const scopes = await call('GET', '/v1/keys/scopes', { token: ws.token, workspace: ws.workspace });
   assert.equal(scopes.status, 200);
   assert.deepEqual(scopes.body.environments, ['sandbox', 'live']);
-  assert.equal(scopes.body.scopes.length, 23);
-  assert.ok(scopes.body.scopes.includes('keys:admin'));
+  assert.equal(scopes.body.scopes.length, 22);
+  assert.ok(!scopes.body.scopes.includes('keys:admin'));
 
-  const bad = await call('POST', '/v1/keys', { token: ws.token, workspace: ws.workspace, body: { label: 'x', test: true, scopes: ['messages:read', 'messages:read', 'sms:send'] } });
+  const bad = await call('POST', '/v1/keys', { token: ws.token, workspace: ws.workspace, body: { label: 'x', test: true, scopes: ['messages:read', 'messages:read', 'sms:send', 'keys:admin'] } });
   assert.equal(bad.status, 400);
   assert.equal(bad.body.code, 'unsupported_key_scope');
-  assert.deepEqual(bad.body.errors.scopes, ['Duplicate scope: messages:read', 'Unsupported scope: sms:send']);
+  assert.deepEqual(bad.body.errors.scopes, ['Duplicate scope: messages:read', 'Unsupported scope: sms:send', 'Unsupported scope: keys:admin']);
   const dup = await call('POST', '/v1/keys', { token: ws.token, workspace: ws.workspace, body: { label: 'x', test: true, scopes: ['messages:read', 'messages:read'] } });
   assert.equal(dup.body.code, 'duplicate_key_scope');
 
@@ -307,7 +307,7 @@ test('sending: sender IDs and country compliance as documented', async () => {
   const K = { token: (await mintKey(ws, { scopes: ['sender-ids:read'] })).key };
   const senders = await call('GET', '/v1/sender-ids', K);
   assert.equal(senders.status, 200);
-  assert.deepEqual(senders.body.items.map((s) => [s.value, s.status]), [['OPENSMS', 'approved']]);
+  assert.deepEqual(senders.body.items.map((s) => [s.value, s.status]), [['OPENSMS', 'approved'], ['TextSMS', 'approved']]);
   const ke = await call('GET', '/v1/countries/KE/compliance');
   assert.deepEqual(ke.body.stop_keywords, ['STOP', 'UNSUBSCRIBE', 'END']);
   assert.deepEqual(ke.body.quiet_hours, [{ traffic_type: 'marketing', start_local: '21:00:00', end_local: '08:00:00', enforce: 'defer' }]);
@@ -477,17 +477,32 @@ test('otp: send hits the gate; verify and template errors', async () => {
 test('lookup: sandbox result, replay, conflict and errors', async () => {
   const ws = await verifiedWorkspace('dev-lookup');
   const key = (await mintKey(ws, { scopes: ['lookup:read', 'lookup:request'] })).key;
-  const env = { OPENSMS_API_KEY: key };
-  const first = JSON.parse(run('sh', ['-c', snippet('integrate/lookup.md', 'lookup-curl')], env).stdout);
-  assert.deepEqual({ ...first, id: 'x', checked_at: 'x' }, { id: 'x', state: 'completed', country: 'KE', carrier: null, ported: null, valid: null, source: 'mock', price: '0.000000', currency: 'KES', checked_at: 'x' });
   const K = { token: key };
-  const replay = await call('POST', '/v1/lookup', { ...K, headers: { 'idempotency-key': 'lookup-1' }, body: { to: '+254700000001' } });
+  const to = '+254700000001';
+  const quote = await call('GET', `/v1/lookup/quote?to=${encodeURIComponent(to)}`, K);
+  assert.equal(quote.status, 200);
+  assert.deepEqual(quote.body, { to, country: 'KE', price: '0', currency: 'KES', cached: false, fresh: false, checked_at: null, free_repeat_until: null, available: true });
+  const changed = await call('POST', '/v1/lookup', { ...K, headers: { 'idempotency-key': 'lookup-changed-quote' }, body: { to, expected_price: '4.000000', expected_currency: quote.body.currency } });
+  assert.deepEqual([changed.status, changed.body.code], [409, 'lookup_quote_changed']);
+  const env = { OPENSMS_API_KEY: key, LOOKUP_PRICE: quote.body.price, LOOKUP_CURRENCY: quote.body.currency };
+  const output = run('sh', ['-c', snippet('integrate/lookup.md', 'lookup-curl')], env);
+  assert.equal(output.status, 0, output.stderr);
+  const first = JSON.parse(output.stdout);
+  assert.match(first.id, /^[a-f0-9-]{36}$/);
+  assert.equal(Number.isFinite(Date.parse(first.checked_at)), true);
+  assert.deepEqual(
+    [first.state, first.country, first.carrier, first.ported, first.valid, first.price, first.currency, first.cached, first.fresh],
+    ['completed', 'KE', null, null, null, '0.000000', 'KES', false, true],
+  );
+  const replayBody = { to, expected_price: quote.body.price, expected_currency: quote.body.currency };
+  const replay = await call('POST', '/v1/lookup', { ...K, headers: { 'idempotency-key': 'lookup-1' }, body: replayBody });
+  assert.equal(replay.status, 200);
   assert.equal(replay.body.id, first.id);
   assert.equal((await call('GET', `/v1/lookup/${first.id}`, K)).body.id, first.id);
-  const conflict = await call('POST', '/v1/lookup', { ...K, headers: { 'idempotency-key': 'lookup-1' }, body: { to: '+254700000002' } });
+  const conflict = await call('POST', '/v1/lookup', { ...K, headers: { 'idempotency-key': 'lookup-1' }, body: { ...replayBody, to: '+254700000002' } });
   assert.deepEqual([conflict.status, conflict.body.detail], [409, 'idempotency_conflict']);
   const bad = await call('POST', '/v1/lookup', { ...K, headers: { 'idempotency-key': 'lookup-2' }, body: { to: '0700' } });
-  assert.deepEqual([bad.status, bad.body.detail], [422, 'invalid_destination']);
+  assert.deepEqual([bad.status, bad.body.code], [422, 'invalid_destination']);
   const noKey = await call('POST', '/v1/lookup', { ...K, body: { to: '+254700000001' } });
   assert.equal(noKey.body.detail, 'Idempotency-Key is required and bounded to 200 characters');
   const shape = await call('POST', '/v1/lookup', { ...K, headers: { 'idempotency-key': 'lookup-3' }, body: { number: '+254700000001' } });
@@ -663,9 +678,9 @@ test('billing: balances, ledger, practice credit, pricing, spend cap, invoices, 
 
   const prices = (await call('GET', '/v1/pricing?country=KE', K)).body;
   assert.equal(prices.currency, 'KES');
-  assert.deepEqual(prices.entries.map((e) => [e.min_monthly_volume, e.sell_amount]), [[0, '1.000000'], [100000, '0.800000']]);
+  assert.deepEqual(prices.entries.map((e) => [e.min_monthly_volume, e.sell_amount]), [[0, '0.600000'], [100000, '0.800000']]);
   const ke = (await call('GET', '/v1/countries')).body.find((c) => c.iso2 === 'KE');
-  assert.deepEqual(ke.price_per_message, { amount: '1.000000', currency: 'KES' });
+  assert.deepEqual(ke.price_per_message, { amount: '0.600000', currency: 'KES' });
   assert.deepEqual((await call('GET', '/v1/countries/KE/routes')).body, []);
 
   assert.deepEqual((await call('PUT', '/v1/settings/spend-cap', { ...S, body: { amount: '25000.00' } })).body, { amount: '25000.00' });
@@ -675,8 +690,11 @@ test('billing: balances, ledger, practice credit, pricing, spend cap, invoices, 
 
   const sandboxTopup = await call('POST', '/v1/wallet/topups', { ...K, headers: { 'idempotency-key': 'topup-1' }, body: { amount: '1000.00', currency: 'KES', channel: 'mobile_money', email: ws.email } });
   assert.deepEqual([sandboxTopup.status, sandboxTopup.body.detail], [422, 'sandbox wallets cannot use payment providers']);
-  const liveTopup = await call('POST', '/v1/wallet/topups', { ...S, headers: { 'x-environment': 'live', 'idempotency-key': 'topup-2' }, body: { amount: '1000.00', currency: 'KES', channel: 'mobile_money', email: ws.email } });
-  assert.deepEqual([liveTopup.status, liveTopup.body.detail], [403, 'payer email must belong to a verified workspace member']);
+  const liveTopupBody = { amount: '1000.00', currency: 'KES', channel: 'mobile_money', email: ws.email };
+  const foreignPayer = await call('POST', '/v1/wallet/topups', { ...S, headers: { 'x-environment': 'live', 'idempotency-key': 'topup-2' }, body: { ...liveTopupBody, email: fixtureEmail('unrelated') } });
+  assert.deepEqual([foreignPayer.status, foreignPayer.body.detail], [403, 'payer email must belong to a verified workspace member']);
+  const liveTopup = await call('POST', '/v1/wallet/topups', { ...S, headers: { 'x-environment': 'live', 'idempotency-key': 'topup-3' }, body: liveTopupBody });
+  assert.deepEqual([liveTopup.status, liveTopup.body.detail], [503, 'Paystack is not configured']);
 });
 
 // ---------------------------------------------------------------- going live
@@ -687,7 +705,7 @@ test('going live: onboarding steps, documents, legal, manual top-up, operator ga
   const onboarding = (await call('GET', '/v1/onboarding', S)).body;
   assert.deepEqual(onboarding.steps.map((s) => s.step), ['admin_approved', 'company_details', 'documents_uploaded', 'email_verified', 'payment_method_added', 'phone_verified', 'sender_id_approved', 'wallet_funded']);
 
-  const company = await call('PUT', '/v1/onboarding/company', { ...S, body: { name: 'Acme Logistics Ltd', country_iso2: 'KE', registration_number: 'PVT-2026-0042' } });
+  const company = await call('PUT', '/v1/onboarding/company', { ...S, body: { name: 'Acme Logistics Ltd', country_iso2: 'KE', registration_number: 'PVT-2026-0042', registered_address: '1 Test Street, Nairobi' } });
   assert.deepEqual([company.status, company.body.status, company.body.step], [200, 'submitted', 'company_details']);
 
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -695,7 +713,7 @@ test('going live: onboarding steps, documents, legal, manual top-up, operator ga
     const form = new FormData();
     form.append('kind', kind);
     form.append('file', new Blob([bytes]), name);
-    const res = await fetch(`${API}/v1/onboarding/documents`, { method: 'POST', headers: { authorization: `Bearer ${ws.token}`, 'x-workspace-id': ws.workspace }, body: form });
+    const res = await fetch(`${API}/v1/onboarding/documents`, { method: 'POST', headers: { authorization: `Bearer ${ws.token}`, 'x-workspace-id': ws.workspace, 'idempotency-key': randomUUID() }, body: form });
     return { status: res.status, body: await res.json() };
   };
   const fakePdf = await upload('incorporation_certificate', Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n'), 'doc.pdf');
@@ -735,13 +753,12 @@ test('going live: onboarding steps, documents, legal, manual top-up, operator ga
   assert.deepEqual([pay.status, pay.body.detail], [422, 'A clean malware scan of the payment proof is required.']);
 
   const live = await call('POST', '/v1/onboarding/request-live', S);
-  assert.deepEqual([live.status, live.body.detail], [422, 'live sending prerequisites are incomplete']);
+  assert.deepEqual([live.status, live.body.code, live.body.next_path], [422, 'application_details_required', '/app/go-live']);
   const liveKey = await call('POST', '/v1/keys', { ...S, body: { label: 'live', test: false } });
-  assert.match(liveKey.body.key, /^sk_live_/);
-  const liveSend = await call('POST', '/v1/messages', { token: liveKey.body.key, headers: { 'idempotency-key': 'live-1' }, body: { to: '+254700000001', text: 'live test' } });
-  assert.deepEqual([liveSend.status, liveSend.body.detail], [403, 'workspace is not approved for live sending']);
+  assert.deepEqual([liveKey.status, liveKey.body.code], [403, 'live_key_not_ready']);
+  assert.equal(liveKey.body.key, undefined);
   const sender = await call('POST', '/v1/sender-ids', { ...S, headers: { 'x-environment': 'live' }, body: { value: 'ACME', kind: 'alphanumeric', countries: ['KE'], use_case: 'transactional', documents: [] } });
-  assert.equal(sender.body.detail, 'certificate, signatory-id, and authorization documents are required for a custom sender ID');
+  assert.deepEqual([sender.status, sender.body.detail], [409, 'new sender registrations require a business application']);
 });
 
 // ---------------------------------------------------------------- SDK
