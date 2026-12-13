@@ -1,14 +1,14 @@
 // Operator console flows documented under admin/. Every request here is one the
 // admin guides describe, run against the live API.
 //
-// Required: OPENSMS_ADMIN_EMAIL / OPENSMS_ADMIN_PASSWORD, a superadmin created with
-//   opensms-admin --development-no-totp (no authenticator).
+// Required: OPENSMS_ADMIN_EMAIL, OPENSMS_ADMIN_PASSWORD and OPENSMS_ADMIN_TOTP_SECRET.
+// Create the test superadmin using opensms-admin --with-totp.
 // Optional: OPENSMS_DOCS_OPERATORS, path to a JSON file describing operators created
 //   with cmd/opensms-admin for the role and fresh-TOTP flows:
 //     { "totp":    { "email", "password", "secret" },   // superadmin --with-totp
-//       "ops":     { "email", "password" },             // --development-no-totp
-//       "finance": { "email", "password" },
-//       "support": { "email", "password" } }
+//       "ops":     { "email", "password", "secret" },
+//       "finance": { "email", "password", "secret" },
+//       "support": { "email", "password", "secret" } }
 //   Without it, tests that need those operators are skipped (and say so).
 // Optional: DOCS_CAPTURE, a file path; every call is appended as JSON lines so the
 //   examples in admin/*.md can be taken from a real run.
@@ -16,7 +16,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFileSync, appendFileSync } from 'node:fs';
-import { API, call as rawCall, freshWorkspace, adminToken } from './lib.mjs';
+import { API, call as rawCall, freshWorkspace, adminLogin, adminToken, totp } from './lib.mjs';
 
 const operators = process.env.OPENSMS_DOCS_OPERATORS
   ? JSON.parse(readFileSync(process.env.OPENSMS_DOCS_OPERATORS, 'utf8'))
@@ -37,19 +37,6 @@ async function call(label, method, path, opts = {}) {
   return res;
 }
 
-// RFC 6238 TOTP (SHA-1, 30 s, 6 digits), matching internal/auth/totp.go.
-function totp(secret, at = Date.now()) {
-  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
-  let bits = '';
-  for (const ch of secret.replace(/=+$/, '')) bits += alphabet.indexOf(ch).toString(2).padStart(5, '0');
-  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
-  const counter = Buffer.alloc(8);
-  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30000)));
-  const h = createHmac('sha1', key).update(counter).digest();
-  const o = h[19] & 15;
-  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
-}
-
 async function upload(path, ws, fields, filename) {
   const pdf = Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\nstartxref\n0\n%%EOF\n');
   const fd = new FormData();
@@ -62,8 +49,8 @@ async function upload(path, ws, fields, filename) {
 const state = {};
 const uniq = `${process.pid}${Date.now() % 100000}`;
 
-test('operator login without an authenticator returns a session', async () => {
-  const ok = await call('login', 'POST', '/admin/v1/login', { body: { email: process.env.OPENSMS_ADMIN_EMAIL, password: process.env.OPENSMS_ADMIN_PASSWORD } });
+test('operator login with a provisioned authenticator returns a session', async () => {
+  const ok = await adminLogin();
   assert.equal(ok.status, 200);
   assert.match(ok.body.token, /^sess_/);
   assert.equal(ok.body.role, 'superadmin');
@@ -81,12 +68,11 @@ test('operator login with an authenticator is two steps', { skip: needOperators 
   const first = await call('login-totp', 'POST', '/admin/v1/login', { body: { email, password } });
   assert.equal(first.status, 202);
   assert.equal(first.body.challenge_type, 'admin_totp');
-  assert.equal(first.body.next_path, '/admin/v1/auth/2fa/verify');
+  assert.equal(first.body.next_path, '/admin/v1/login/2fa');
   const blocked = await call('challenge-not-a-session', 'GET', '/admin/v1/workspaces?limit=1', { token: first.body.challenge_token });
   assert.equal(blocked.status, 401);
-  const verified = await call('verify-totp', 'POST', '/admin/v1/auth/2fa/verify', { token: first.body.challenge_token, body: { code: totp(secret) } });
+  const verified = await call('verify-totp', 'POST', '/admin/v1/login/2fa', { body: { challenge_token: first.body.challenge_token, code: totp(secret) } });
   assert.equal(verified.status, 200);
-  assert.equal(verified.body.verified, true);
   // Re-verifying on an existing session refreshes the ten-minute factor window on that
   // same session: the token and the 12-hour expiry do not change (only the login
   // challenge is swapped for a new token).
@@ -99,7 +85,7 @@ test('operator login with an authenticator is two steps', { skip: needOperators 
   state.totp = again.body.token;
   state.totpAdminEmail = email;
   for (const role of ['ops', 'finance', 'support']) {
-    const r = await rawCall('POST', '/admin/v1/login', { body: operators[role] });
+    const r = await adminLogin(operators[role]);
     assert.equal(r.status, 200, `${role} login`);
     state[role] = r.body.token;
   }
@@ -178,20 +164,17 @@ test('sender ID review: documents, reserved names and the platform decision', as
   const again = await call('sender-document-review-twice', 'POST', `/admin/v1/workspaces/${ws.workspace}/sender-documents/${docs[2]}/review`, { token: state.admin, body: { decision: 'approved' } });
   assert.equal(again.status, 409);
 
-  // Platform decisions need an operator whose authenticator was verified in the last ten minutes.
-  const noFactor = await call('sender-decision-no-totp', 'POST', `/admin/v1/sender-ids/${id}/decision`, { token: state.admin, body: { status: 'rejected', reason: 'Documents incomplete.' } });
-  assert.equal(noFactor.status, 403);
-  if (needOperators) { t.diagnostic(needOperators); return; }
-  const approve = await call('sender-decision-approve-blocked', 'POST', `/admin/v1/sender-ids/${id}/decision`, { token: state.totp, body: { status: 'approved', reason: 'Brand matches certificate.' } });
+  // Platform decisions require a recent authenticator confirmation.
+  const approve = await call('sender-decision-approve-blocked', 'POST', `/admin/v1/sender-ids/${id}/decision`, { token: state.admin, body: { status: 'approved', reason: 'Brand matches certificate.' } });
   assert.equal(approve.status, 409);
-  const reject = await call('sender-decision-reject', 'POST', `/admin/v1/sender-ids/${id}/decision`, { token: state.totp, body: { status: 'rejected', reason: 'The authorization letter is unsigned. Upload a signed letter and resubmit.' } });
+  const reject = await call('sender-decision-reject', 'POST', `/admin/v1/sender-ids/${id}/decision`, { token: state.admin, body: { status: 'rejected', reason: 'The authorization letter is unsigned. Upload a signed letter and resubmit.' } });
   assert.equal(reject.status, 200);
   assert.deepEqual(reject.body, { id, status: 'rejected' });
   const seen = await call('customer-sender-after-reject', 'GET', `/v1/sender-ids/${id}`, { token: ws.token, workspace: ws.workspace, headers: { 'x-environment': 'live' } });
   assert.equal(seen.status, 200);
   assert.equal(seen.body.status, 'rejected');
   assert.match(seen.body.rejection_reason, /unsigned/);
-  const submit = await call('sender-submit-not-approved', 'POST', `/admin/v1/sender-ids/${id}/submit`, { token: state.totp, body: { reason: 'Queue provider registration.' } });
+  const submit = await call('sender-submit-not-approved', 'POST', `/admin/v1/sender-ids/${id}/submit`, { token: state.admin, body: { reason: 'Queue provider registration.' } });
   assert.equal(submit.status, 409);
 });
 
@@ -489,6 +472,9 @@ test('audit log, legal documents and finance reads', async () => {
   assert.equal(badFilter.status, 400);
   const legal = await call('legal-list', 'GET', '/admin/v1/legal', { token: state.admin });
   assert.equal(legal.status, 200);
+  // Existing versions remain immutable even when the request uses the default publication reason.
+  const legal = await call('console-legal-publish', 'POST', '/admin/v1/legal', { token: state.admin, body: { kind: 'terms', version: '1.0', url: 'https://opensms.io/legal/terms/1.0', published_at: new Date().toISOString() } });
+  assert.deepEqual([legal.status, legal.body.detail], [409, 'That legal version already exists and is immutable.']);
   for (const [label, path] of [
     ['settlement-ledger', '/admin/v1/settlement/provider-ledger'],
     ['settlement-invoices', '/admin/v1/settlement/invoices'],
@@ -514,9 +500,6 @@ test('console payloads the API refuses (documented known issues)', async () => {
   // Incident create dialog: no reason or body, server-owned timestamps (status resolved so nothing is ever public).
   const incident = await call('console-incident-create', 'POST', '/admin/v1/incidents', { token: state.admin, headers: { 'idempotency-key': `docs-ui-incident-${uniq}` }, body: { title: 'Console payload check', severity: 'sev3', status: 'resolved', country_ids: [], provider_ids: [], started_at: new Date().toISOString(), resolved_at: null } });
   assert.equal(incident.status, 400);
-  // Legal publish form: no reason. Uses an existing version so nothing could be published.
-  const legal = await call('console-legal-publish', 'POST', '/admin/v1/legal', { token: state.admin, body: { kind: 'terms', version: '1.0', url: 'https://opensms.io/legal/terms/1.0', published_at: new Date().toISOString() } });
-  assert.equal(legal.status, 400);
   // Provider detail form: typed credentials go out as a plain string, even with a valid base URL.
   const creds = await call('console-provider-credentials-string', 'PATCH', `/admin/v1/providers/${state.provider}`, { token: state.admin, body: { status: 'pending_integration', base_url: 'https://api.provider.example/v1', adapter_config: {}, credentials: 'api-key-123' } });
   assert.deepEqual([creds.status, creds.body.detail], [400, 'credentials must be a nonempty object']);

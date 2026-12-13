@@ -74,12 +74,13 @@ For engineers who run OpenSMS: [architecture](operations/architecture.md),
 
 The tests call a running OpenSMS API and fail when an example on a page no longer matches the
 server. Start a local stack as described in [local development](operations/local-development.md),
-create an operator with `opensms-admin`, then:
+create an operator with `opensms-admin --with-totp`, then:
 
 ```sh
 npm install
 OPENSMS_API=http://127.0.0.1:18180 \
 OPENSMS_ADMIN_EMAIL=<operator email> OPENSMS_ADMIN_PASSWORD=<operator password> \
+OPENSMS_ADMIN_TOTP_SECRET=<operator authenticator secret> \
 npm test
 ```
 

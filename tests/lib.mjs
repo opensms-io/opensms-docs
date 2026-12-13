@@ -4,6 +4,8 @@
 //   OPENSMS_API          customer + admin API base (default http://127.0.0.1:18180)
 //   OPENSMS_ADMIN_EMAIL  an operator created with cmd/opensms-admin
 //   OPENSMS_ADMIN_PASSWORD
+//   OPENSMS_ADMIN_TOTP_SECRET
+import { createHmac } from 'node:crypto';
 export const API = process.env.OPENSMS_API ?? 'http://127.0.0.1:18180';
 
 let counter = 0;
@@ -42,11 +44,35 @@ export async function mintKey(ws, { label = 'docs key', test = true, scopes } = 
   return res.body;
 }
 
-/** An operator session token for /admin/v1. */
-export async function adminToken() {
-  const res = await call('POST', '/admin/v1/login', {
-    body: { email: process.env.OPENSMS_ADMIN_EMAIL, password: process.env.OPENSMS_ADMIN_PASSWORD },
+// RFC 6238 TOTP (SHA-1, 30 s, 6 digits), matching internal/auth/totp.go.
+export function totp(secret, at = Date.now()) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const ch of secret.replace(/=+$/, '')) bits += alphabet.indexOf(ch).toString(2).padStart(5, '0');
+  const key = Buffer.from(bits.match(/.{8}/g).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(at / 30000)));
+  const h = createHmac('sha1', key).update(counter).digest();
+  const o = h[19] & 15;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1e6).padStart(6, '0');
+}
+
+export async function adminLogin({
+  email = process.env.OPENSMS_ADMIN_EMAIL,
+  password = process.env.OPENSMS_ADMIN_PASSWORD,
+  secret = process.env.OPENSMS_ADMIN_TOTP_SECRET,
+} = {}) {
+  const first = await call('POST', '/admin/v1/login', { body: { email, password } });
+  if (first.status !== 202) return first;
+  if (!secret) throw new Error('Set OPENSMS_ADMIN_TOTP_SECRET to the local operator authenticator secret.');
+  return call('POST', '/admin/v1/login/2fa', {
+    body: { challenge_token: first.body.challenge_token, code: totp(secret) },
   });
+}
+
+/** An authenticated operator session token for /admin/v1. */
+export async function adminToken() {
+  const res = await adminLogin();
   if (res.status !== 200) throw new Error(`admin login failed: ${res.status} ${JSON.stringify(res.body)}`);
   return res.body.token;
 }

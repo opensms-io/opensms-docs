@@ -11,7 +11,7 @@ The Legal page (`/admin/legal`) lists the versions of the three documents custom
 | `kind` | `terms`, `privacy` or `dpa`. |
 | `version` | 1 to 128 characters, for example `2026-10-01` or `v2`. A kind and version pair can only be published once. |
 | `url` | Where the document lives. Must be HTTPS with no user info, query or fragment. opensms does not fetch it. |
-| `reason` | Why you are publishing (3 to 1000 characters). Goes to the audit log. |
+| `reason` | Optional. Why you are publishing (3 to 1000 characters). The audit log uses `Published through admin console` when omitted. |
 | `published_at` | Optional. Set by the server; if you send one it must be within five minutes of now. |
 
 Versions are immutable. You cannot edit or delete one. To fix a mistake, publish a new version.
@@ -29,30 +29,18 @@ Versions are immutable. You cannot edit or delete one. To fix a mistake, publish
 3. Choose the **Document type**, enter the **Version** and the **Document URL**.
 4. Publish.
 
-> **Known issue.** The console's publish form sends no `reason`, and the API requires one, so publishing from the console fails with `400 Kind, version, trusted HTTPS URL and publication reason are required.` Publish through the API instead:
->
-> ```http
-> POST /admin/v1/legal
-> {"kind":"terms","version":"2026-10-01","url":"https://opensms.io/legal/terms/2026-10-01","reason":"Annual terms update approved by legal"}
-> ```
->
-> A successful call returns `201` with `id`, `kind`, `version`, `url` and `published_at`.
+To supply a custom audit reason, publish with the API:
 
-Real responses from the docs stack:
+```http
+POST /admin/v1/legal
+{"kind":"terms","version":"2026-10-01","url":"https://opensms.io/legal/terms/2026-10-01","reason":"Annual terms update approved by legal"}
+```
 
-- Without a reason (as the console sends it):
+A successful request returns `201` with `id`, `kind`, `version`, `url` and `published_at`. Republishing an existing version returns:
 
-  ```json
-  400 {"type":"about:blank","title":"Bad Request","status":400,"detail":"Kind, version, trusted HTTPS URL and publication reason are required."}
-  ```
-
-- Republishing an existing version:
-
-  ```json
-  409 {"type":"about:blank","title":"Conflict","status":409,"detail":"That legal version already exists and is immutable."}
-  ```
-
-No new version was published for these docs. Every workspace on the shared docs stack would have had to accept it again, which would have broken the other guides.
+```json
+409 {"type":"about:blank","title":"Conflict","status":409,"detail":"That legal version already exists and is immutable."}
+```
 
 ## List versions
 
