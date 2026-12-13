@@ -33,7 +33,6 @@ tracked on GitHub; when one is fixed, the matching guide is updated and the entr
 | Issue | What happens | Where |
 |---|---|---|
 | No manual wallet credit | The workspace Wallet adjustment form posts to `/admin/v1/workspaces/{id}/wallet/adjust`, which does not exist (404). ([frontend#109](https://github.com/opensms-io/frontend/issues/109)) | `frontend/src/lib/api/endpoints.ts:1348-1349` |
-| Add country fails | The form omits the required IANA timezone (400). ([frontend#86](https://github.com/opensms-io/frontend/issues/86)) | `frontend/src/routes/admin/Countries.tsx:82` |
 | Invite and remove operator fail | Both omit the required reason (422). ([frontend#99](https://github.com/opensms-io/frontend/issues/99)) | `frontend/src/lib/api/endpoints.ts:1500-1505`, `api/internal/admin/admins.go:173` |
 | Publishing a legal document fails | The form sends no reason (400). ([frontend#95](https://github.com/opensms-io/frontend/issues/95)) | `frontend/src/routes/admin/Legal.tsx:61-66` |
 | Incidents are effectively read-only | Create, status change and update send fields the API rejects: "Provide bounded incident fields, reason and Idempotency-Key." ([frontend#97](https://github.com/opensms-io/frontend/issues/97)) | `frontend/src/routes/admin/Incidents.tsx:31-35,127-134,165` |

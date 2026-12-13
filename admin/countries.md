@@ -20,7 +20,7 @@ The Countries page (`/admin/countries`) is the list of markets opensms knows abo
 | `name` | yes | 1 to 200 characters. |
 | `dial_code` | yes | `+` followed by 1 to 4 digits, for example `+254`. |
 | `currency` | yes | Three uppercase letters, for example `KES`. |
-| `timezone` | yes | A valid IANA timezone, for example `Africa/Nairobi`. Used for quiet hours. |
+| `timezone` | no (API) | A valid IANA timezone, for example `Africa/Nairobi`. Used for quiet hours. The API defaults to `Etc/UTC`; the console requires a selection. |
 | `vat_percent` | no | 0 to 100, at most two decimal places, as a number or decimal string. Default 0. |
 | `default_percent_markup` | no | Below 1000, at most three decimal places. Default 15. |
 | `default_fixed_markup` | no | Default 0. |
@@ -32,10 +32,10 @@ The Countries page (`/admin/countries`) is the list of markets opensms knows abo
 ## Add a country
 
 1. Click **Add country**.
-2. Fill in ISO2, name, dial code, currency, VAT % and status.
+2. Fill in ISO2, name, dial code, currency, timezone, VAT % and status. The console uppercases ISO2 and currency.
 3. Save. The new country appears in the list.
 
-> **Known issue.** The **Add country** form has no timezone field, but the API requires one. Saving from the form fails with `A valid IANA timezone is required.` Until the form is fixed, create countries through the API:
+Create a country through the API with the same fields:
 
 ```http
 POST /admin/v1/countries
@@ -44,13 +44,13 @@ Authorization: Bearer <ops or superadmin session>
 {"iso2":"RW","name":"Rwanda","dial_code":"+250","currency":"RWF","timezone":"Africa/Kigali","vat_percent":"18","status":"coming_soon"}
 ```
 
-This is what the API does when the timezone is missing (real response):
+An invalid IANA timezone returns:
 
 ```json
 400 {"type":"about:blank","title":"Bad Request","status":400,"detail":"A valid IANA timezone is required."}
 ```
 
-and when the ISO2 code is lowercase and the dial code has no `+`:
+A lowercase ISO2 code returns:
 
 ```json
 400 {"type":"about:blank","title":"Bad Request","status":400,"detail":"Country requires ISO2, name, numeric dial_code and currency."}
@@ -61,7 +61,7 @@ A successful create returns `201` with the stored country. No live create exampl
 ## Edit a country
 
 1. Click **Edit** on the row.
-2. Change the fields you need and save. The console sends `PATCH /admin/v1/countries/{id}` with the whole form (ISO2, name, dial code, currency, VAT % and status), not only what changed. Fields the form does not show (timezone, markups, portability, lookup policy, STOP keywords) are left as they are.
+2. Change the fields you need and save. The console sends `PATCH /admin/v1/countries/{id}` with ISO2, name, dial code, currency, timezone, VAT % and status. Markups, portability, lookup policy and STOP keywords keep their existing values.
 
 ISO2, dial code and currency cannot change after creation. Editing any of them returns `409 Country ISO2, dial code and currency are immutable; create a separate country entry for a new identity.`
 

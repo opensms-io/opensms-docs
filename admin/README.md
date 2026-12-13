@@ -147,7 +147,6 @@ These were found while writing this section. The API behaviour is what is docume
 - KYC approve and reject, and every customer user action (ban and unban included), answer `204 No Content` with no body. Re-read the workspace or user to see the result. See [Workspaces](workspaces.md#example-reject-kyc-real-calls) and [Users](users.md#act-on-an-account).
 - The Carriers form's MCC/MNC placeholder shows `639-02`, a format the API refuses (`400 invalid operator code`). See [Carriers](carriers.md#add-a-carrier).
 - Several console forms leave out a field the API requires, so they fail until fixed. Use the API calls shown in each guide instead:
-  - **Add country** has no timezone field (`400`). See [Countries](countries.md#add-a-country).
   - **Provider detail** save sends `base_url: null` and plain-text credentials (`400`). See [Providers](providers.md#configure-a-provider-detail-page).
   - **Create incident**, **Post an update** and the incident status buttons send no reason (`400`). See [Incidents](incidents.md#known-issue-the-console-forms-do-not-save).
   - **Publish new version** on Legal sends no reason (`400`). See [Legal](legal.md#publish-a-new-version).

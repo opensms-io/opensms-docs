@@ -316,11 +316,10 @@ test('catalogue: country, carrier, provider and a disabled route', async () => {
   const countries = await call('countries-list', 'GET', '/admin/v1/countries', { token: state.admin });
   assert.equal(countries.status, 200);
   const ke = countries.body.find((c) => c.iso2 === 'KE');
-  const bad = await call('country-create-invalid', 'POST', '/admin/v1/countries', { token: state.admin, body: { iso2: 'ke', name: 'Kenya', dial_code: '254', currency: 'KES', timezone: 'Africa/Nairobi' } });
-  assert.equal(bad.status, 400);
-  // The console's Add country form sends no timezone, which the API requires.
-  const noTz = await call('country-create-no-timezone', 'POST', '/admin/v1/countries', { token: state.admin, body: { iso2: 'ZZ', name: 'Docs Test Land', dial_code: '+999', currency: 'KES', status: 'coming_soon', vat_percent: 0 } });
-  assert.equal(noTz.status, 400);
+  const bad = await call('country-create-invalid', 'POST', '/admin/v1/countries', { token: state.admin, body: { iso2: 'ke', name: 'Kenya', dial_code: '+254', currency: 'KES', timezone: 'Africa/Nairobi' } });
+  assert.deepEqual([bad.status, bad.body.detail], [400, 'Country requires ISO2, name, numeric dial_code and currency.']);
+  const invalidTz = await call('country-create-invalid-timezone', 'POST', '/admin/v1/countries', { token: state.admin, body: { iso2: 'ZZ', name: 'Docs Test Land', dial_code: '+999', currency: 'KES', status: 'coming_soon', timezone: 'Invalid/Timezone', vat_percent: 0 } });
+  assert.deepEqual([invalidTz.status, invalidTz.body.detail], [400, 'A valid IANA timezone is required.']);
   // Re-saving a country's current VAT changes nothing customers see but exercises the edit path.
   const rw = countries.body.find((c) => c.iso2 === 'RW');
   const edit = await call('country-update', 'PATCH', `/admin/v1/countries/${rw.id}`, { token: state.admin, body: { vat_percent: String(rw.vat_percent) } });
@@ -509,10 +508,6 @@ test('audit log, legal documents and finance reads', async () => {
 
 
 test('console payloads the API refuses (documented known issues)', async () => {
-  // Add country form: no timezone.
-  const country = await call('console-country-no-timezone', 'POST', '/admin/v1/countries', { token: state.admin, body: { iso2: 'ZZ', name: 'Docs Test', dial_code: '+999', currency: 'KES', vat_percent: '0', status: 'disabled' } });
-  assert.equal(country.status, 400);
-  assert.match(country.body.detail, /timezone/);
   // Provider detail form: null base_url and plain-text credentials.
   const provider = await call('console-provider-save', 'PATCH', `/admin/v1/providers/${state.provider}`, { token: state.admin, body: { status: 'pending_integration', base_url: null, adapter_config: {}, credentials: 'api-key-123' } });
   assert.equal(provider.status, 400);
