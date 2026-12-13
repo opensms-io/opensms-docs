@@ -81,12 +81,13 @@ npm install
 OPENSMS_API=http://127.0.0.1:18180 \
 OPENSMS_ADMIN_EMAIL=<operator email> OPENSMS_ADMIN_PASSWORD=<operator password> \
 OPENSMS_ADMIN_TOTP_SECRET=<operator authenticator secret> \
+OPENSMS_FIXTURE_DSN=<disposable database owner connection string> \
 npm test
 ```
 
 Optional: `OPENSMS_SDK_DIR` (a built copy of `@opensms/sdk`) runs the SDK example, and
 `OPENSMS_DOCS_OPERATORS` (a JSON file of role operators) runs the role checks in the operator tests.
-Set `OPENSMS_FIXTURE_DSN` to the owner connection string for the disposable local database to run the verified sandbox quickstart. The test uses `psql` to verify only the fixture owner that it creates. Tests that need optional settings are skipped when they are unset.
+The suite uses `psql` and `OPENSMS_FIXTURE_DSN` to verify synthetic owners it creates in the disposable local database. Tests that need optional settings are skipped when they are unset.
 
 Screenshots are taken with `node scripts/shoot.mjs` against a running web app; see the comment at
 the top of that script.

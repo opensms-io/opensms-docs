@@ -15,7 +15,7 @@ import { join, dirname, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { request as httpRequest } from 'node:http';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { API, call, freshWorkspace, mintKey, adminToken } from './lib.mjs';
+import { API, call, freshWorkspace, verifiedWorkspace, fixtureUnavailable, setFixtureEmailVerified, mintKey, adminToken } from './lib.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const PAGES = [
@@ -102,23 +102,10 @@ test('quickstart: an unverified owner must verify their email before minting a k
   assert.equal(response.body.code, 'email_not_verified');
 });
 
-const fixtureDSN = process.env.OPENSMS_FIXTURE_DSN;
-const localAPI = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(API).hostname);
-
 test('quickstart: verified sandbox send returns 201 and the same ID can be read', {
-  skip: (!fixtureDSN || !localAPI) && 'set OPENSMS_FIXTURE_DSN and use a loopback API to verify the sandbox example',
+  skip: fixtureUnavailable,
 }, async () => {
-  const ws = await freshWorkspace('dev-qs-verified');
-  const userID = ws.session.user_id;
-  assert.match(userID, /^[a-f0-9-]{36}$/);
-  assert.match(ws.workspace, /^[a-f0-9-]{36}$/);
-  const fixture = run('psql', [fixtureDSN, '-X', '-v', 'ON_ERROR_STOP=1', '-qc',
-    `update users set email_verified_at = now() where id = '${userID}';
-    insert into onboarding_states(workspace_id, step, status, updated_by)
-    values('${ws.workspace}', 'email_verified', 'approved', '${userID}')
-    on conflict(workspace_id, step) do update set status = 'approved';`]);
-  assert.equal(fixture.status, 0, fixture.stderr);
-
+  const ws = await verifiedWorkspace('dev-qs-verified');
   const key = await mintKey(ws, { label: 'quickstart verified', test: true, scopes: ['messages:read', 'messages:write'] });
   assert.match(key.key, /^sk_test_/);
   assert.deepEqual(key.key_info.scopes, ['messages:read', 'messages:write']);
@@ -128,8 +115,9 @@ test('quickstart: verified sandbox send returns 201 and the same ID can be read'
   function curlExample(name, snippetEnv) {
     const result = run('sh', ['-c', snippet(page, name)], snippetEnv);
     assert.equal(result.status, 0, result.stderr);
-    const [body, status] = result.stdout.trim().split('\n');
-    return { body: JSON.parse(body), status: Number(status) };
+    const lines = result.stdout.trimEnd().split('\n');
+    const status = Number(lines.pop());
+    return { body: JSON.parse(lines.join('\n')), status };
   }
 
   const sent = curlExample('quickstart-curl', env);
@@ -176,7 +164,7 @@ test('quickstart: verified sandbox send returns 201 and the same ID can be read'
 // ---------------------------------------------------------------- authentication
 
 test('authentication: scope catalog, scope errors and secret shown once', async () => {
-  const ws = await freshWorkspace('dev-auth');
+  const ws = await verifiedWorkspace('dev-auth');
   const scopes = await call('GET', '/v1/keys/scopes', { token: ws.token, workspace: ws.workspace });
   assert.equal(scopes.status, 200);
   assert.deepEqual(scopes.body.environments, ['sandbox', 'live']);
@@ -198,7 +186,7 @@ test('authentication: scope catalog, scope errors and secret shown once', async 
 });
 
 test('authentication: session header rules and session-only endpoints', async () => {
-  const ws = await freshWorkspace('dev-hdr');
+  const ws = await verifiedWorkspace('dev-hdr');
   const key = await mintKey(ws);
   const noHeaders = await call('GET', '/v1/messages', { token: ws.token });
   assert.equal(noHeaders.status, 401);
@@ -225,7 +213,7 @@ test('authentication: session header rules and session-only endpoints', async ()
 });
 
 test('authentication: rotation keeps the old key for 24 hours, revocation is immediate', async () => {
-  const ws = await freshWorkspace('dev-rotate');
+  const ws = await verifiedWorkspace('dev-rotate');
   const S = { token: ws.token, workspace: ws.workspace };
   const old = await mintKey(ws, { label: 'rotate me' });
   const rotated = await call('POST', `/v1/keys/${old.key_info.id}/rotate`, S);
@@ -250,7 +238,7 @@ test('authentication: rotation keeps the old key for 24 hours, revocation is imm
 });
 
 test('authentication: two-factor login challenge; API keys unaffected', async () => {
-  const ws = await freshWorkspace('dev-2fa');
+  const ws = await verifiedWorkspace('dev-2fa');
   const key = await mintKey(ws, { scopes: ['wallet:read'] });
   const setup = await call('POST', '/v1/auth/2fa/setup', { token: ws.token });
   assert.equal(setup.status, 200);
@@ -282,8 +270,9 @@ function totp(secretB32, at = Date.now()) {
 // ---------------------------------------------------------------- sending messages
 
 test('sending: validation, refusal records and list filters', async () => {
-  const ws = await freshWorkspace('dev-send');
+  const ws = await verifiedWorkspace('dev-send');
   const K = { token: (await mintKey(ws)).key };
+  setFixtureEmailVerified(ws, false);
   const send = (body, key = randomUUID()) => call('POST', '/v1/messages', { ...K, headers: { 'idempotency-key': key }, body });
   const refused = await send({ to: '+254700000001', text: 'Your order A-1001 has shipped.', traffic_type: 'transactional', metadata: { order_id: 'A-1001' } });
   assert.equal(refused.status, 403);
@@ -314,7 +303,7 @@ test('sending: validation, refusal records and list filters', async () => {
 });
 
 test('sending: sender IDs and country compliance as documented', async () => {
-  const ws = await freshWorkspace('dev-sender');
+  const ws = await verifiedWorkspace('dev-sender');
   const K = { token: (await mintKey(ws, { scopes: ['sender-ids:read'] })).key };
   const senders = await call('GET', '/v1/sender-ids', K);
   assert.equal(senders.status, 200);
@@ -326,7 +315,7 @@ test('sending: sender IDs and country compliance as documented', async () => {
 });
 
 test('sending: batches upload, validate, start, stop, replay and conflict', async () => {
-  const ws = await freshWorkspace('dev-batch');
+  const ws = await verifiedWorkspace('dev-batch');
   const K = { token: (await mintKey(ws)).key };
   const up = await call('POST', '/v1/messages/batch', { ...K, headers: { 'idempotency-key': 'b-1' }, body: { items: [{ to: '+254700000001', text: 'Sale starts now' }, { to: '+254700000101', text: 'Sale starts now' }, { to: '+254700000001', text: 'Sale starts now' }, { to: '0712', text: 'x' }] } });
   assert.equal(up.status, 202);
@@ -340,6 +329,7 @@ test('sending: batches upload, validate, start, stop, replay and conflict', asyn
 
   const v = (await call('GET', `/v1/batches/${up.body.id}/validation`, K)).body;
   assert.deepEqual(v.rows.map((r) => r.error ?? 'ok'), ['ok', 'ok', 'duplicate item', 'to must be an E.164 phone number']);
+  setFixtureEmailVerified(ws, false);
   const started = await call('POST', `/v1/batches/${up.body.id}/start`, { ...K, headers: { 'idempotency-key': 'bs-1' } });
   assert.equal(started.status, 200);
   assert.equal(started.body.status, 'failed');
@@ -362,7 +352,7 @@ test('sending: batches upload, validate, start, stop, replay and conflict', asyn
 
   const stop = await call('POST', `/v1/batches/${csvBatch.id}/stop`, { ...K, headers: { 'idempotency-key': 'bstop-1' } });
   assert.deepEqual(stop.body, { cancelled: 0, id: csvBatch.id, status: 'stopped' });
-  const foreign = await freshWorkspace('dev-batch-foreign');
+  const foreign = await verifiedWorkspace('dev-batch-foreign');
   const other = { token: (await mintKey(foreign)).key };
   assert.equal((await call('GET', `/v1/batches/${up.body.id}`, other)).status, 404);
 });
@@ -425,7 +415,7 @@ test('webhooks: receiver snippet answers 204 for a valid signature and 401 other
 });
 
 test('webhooks: endpoints, test delivery, recorded envelope and replay rules', async () => {
-  const ws = await freshWorkspace('dev-hooks');
+  const ws = await verifiedWorkspace('dev-hooks');
   const K = { token: (await mintKey(ws, { scopes: allScopes })).key };
   const create = (key, body) => call('POST', '/v1/webhooks', { ...K, headers: { 'idempotency-key': key }, body });
   const hook = await create('wh-1', { url: 'https://example.com/hooks/opensms', events: ['*'] });
@@ -442,6 +432,7 @@ test('webhooks: endpoints, test delivery, recorded envelope and replay rules', a
   const t = await call('POST', `/v1/webhooks/${hook.body.id}/test`, { ...K, headers: { 'idempotency-key': 'wht-1' } });
   assert.deepEqual([t.status, t.body], [202, { status: 'pending' }]);
   await call('POST', '/v1/keys', { token: ws.token, workspace: ws.workspace, body: { label: 'event trigger', test: true } });
+  setFixtureEmailVerified(ws, false);
   const rejected = await call('POST', '/v1/messages', { ...K, headers: { 'idempotency-key': 'evt-rej-1' }, body: { to: '+254700000001', text: 'Your order A-1001 has shipped.' } });
   let items = [];
   for (let i = 0; i < 20 && items.length < 3; i++) {
@@ -468,8 +459,9 @@ test('webhooks: endpoints, test delivery, recorded envelope and replay rules', a
 // ---------------------------------------------------------------- OTP, lookup, inbound
 
 test('otp: send hits the gate; verify and template errors', async () => {
-  const ws = await freshWorkspace('dev-otp');
+  const ws = await verifiedWorkspace('dev-otp');
   const K = { token: (await mintKey(ws)).key };
+  setFixtureEmailVerified(ws, false);
   const send = await call('POST', '/v1/otp/send', { ...K, headers: { 'idempotency-key': 'otp-1' }, body: { to: '+254700000001', template: 'Your Acme code is {{code}}', length: 6, ttl_seconds: 300 } });
   assert.deepEqual([send.status, send.body.detail], [403, GATE]);
   const tpl = await call('POST', '/v1/otp/send', { ...K, headers: { 'idempotency-key': 'otp-2' }, body: { to: '+254700000001', template: 'no placeholder' } });
@@ -483,7 +475,7 @@ test('otp: send hits the gate; verify and template errors', async () => {
 });
 
 test('lookup: sandbox result, replay, conflict and errors', async () => {
-  const ws = await freshWorkspace('dev-lookup');
+  const ws = await verifiedWorkspace('dev-lookup');
   const key = (await mintKey(ws, { scopes: ['lookup:read', 'lookup:request'] })).key;
   const env = { OPENSMS_API_KEY: key };
   const first = JSON.parse(run('sh', ['-c', snippet('integrate/lookup.md', 'lookup-curl')], env).stdout);
@@ -512,7 +504,7 @@ test('lookup: sandbox result, replay, conflict and errors', async () => {
 });
 
 test('inbound and numbers: sandbox is empty and live-only operations are refused', async () => {
-  const ws = await freshWorkspace('dev-inbound');
+  const ws = await verifiedWorkspace('dev-inbound');
   const K = { token: (await mintKey(ws, { scopes: ['messages:read', 'messages:write', 'numbers:read'] })).key };
   assert.deepEqual((await call('GET', '/v1/inbound', K)).body, { items: [], next_cursor: null });
   const reply = await call('POST', '/v1/inbound/00000000-0000-0000-0000-000000000000/reply', { ...K, headers: { 'idempotency-key': 'r-1' }, body: { text: 'Thanks' } });
@@ -530,7 +522,7 @@ test('inbound and numbers: sandbox is empty and live-only operations are refused
 // ---------------------------------------------------------------- contacts and templates
 
 test('contacts and templates: CRUD, idempotency and group send', async () => {
-  const ws = await freshWorkspace('dev-contacts');
+  const ws = await verifiedWorkspace('dev-contacts');
   const K = { token: (await mintKey(ws, { scopes: ['contacts:manage', 'templates:manage', 'messages:write', 'messages:read'] })).key };
   const post = (path, key, body) => call('POST', path, { ...K, headers: { 'idempotency-key': key }, body });
   const tpl = await post('/v1/templates', 'tpl-1', { name: 'order_shipped', body: 'Hi {{name}}, order {{order_id}} has shipped.' });
@@ -551,6 +543,7 @@ test('contacts and templates: CRUD, idempotency and group send', async () => {
   const group = await post('/v1/contact-groups', 'g-1', { name: 'Shipped today', contact_ids: [a.body.id, b.body.id] });
   assert.equal(group.status, 201);
   assert.equal(group.body.contact_ids.length, 2);
+  setFixtureEmailVerified(ws, false);
   const sent = await post(`/v1/contact-groups/${group.body.id}/send`, 'gs-1', { template_id: tpl.body.id });
   assert.equal(sent.status, 200);
   assert.deepEqual([sent.body.status, sent.body.total, sent.body.invalid], ['failed', 2, 2]);
@@ -562,7 +555,7 @@ test('contacts and templates: CRUD, idempotency and group send', async () => {
 // ---------------------------------------------------------------- realtime
 
 test('realtime: Node snippet receives an event; auth failures and the local 403s', async () => {
-  const ws = await freshWorkspace('dev-rt');
+  const ws = await verifiedWorkspace('dev-rt');
   const key = (await mintKey(ws, { scopes: ['realtime:read'] })).key;
   const dir = scratch();
   writeFileSync(join(dir, 'realtime.mjs'), snippet('integrate/realtime.md', 'realtime-node'));
@@ -579,6 +572,7 @@ test('realtime: Node snippet receives an event; auth failures and the local 403s
 
   // A refused send's X-Request-Id is the aggregate_id of its message.rejected event.
   const both = (await mintKey(ws, { scopes: ['realtime:read', 'messages:write'] })).key;
+  setFixtureEmailVerified(ws, false);
   const aggregate = await new Promise((resolveEvent, reject) => {
     const sock = new WebSocket(API.replace(/^http/, 'ws') + '/v1/realtime', { headers: { authorization: `Bearer ${both}` } });
     let requestId = Promise.resolve(undefined);
@@ -596,6 +590,7 @@ test('realtime: Node snippet receives an event; auth failures and the local 403s
     };
   });
   assert.equal(aggregate[0], aggregate[1]);
+  setFixtureEmailVerified(ws);
 
   const unscoped = (await mintKey(ws)).key;
   assert.equal(await upgradeStatus('/v1/realtime', { authorization: `Bearer ${unscoped}` }), 401);
@@ -609,7 +604,7 @@ test('realtime: Node snippet receives an event; auth failures and the local 403s
 // ---------------------------------------------------------------- limits and errors
 
 test('rate limits: the workspace key limit is 50 per second', async () => {
-  const ws = await freshWorkspace('dev-rps-limit');
+  const ws = await verifiedWorkspace('dev-rps-limit');
   const workspace = await call('GET', '/v1/workspace', { token: ws.token, workspace: ws.workspace });
   assert.equal(workspace.body.key_rps_limit, 50);
 });
@@ -617,7 +612,7 @@ test('rate limits: the workspace key limit is 50 per second', async () => {
 // Each keyed request verifies an Argon2id hash (64 MiB, 3 passes) before the limiter runs,
 // so a burst is CPU and memory heavy for the shared stack. Opt in with OPENSMS_DOCS_BURST=1.
 test('rate limits: per-key burst returns 429 with Retry-After', { skip: process.env.OPENSMS_DOCS_BURST !== '1' && 'set OPENSMS_DOCS_BURST=1 to run the 80-request burst' }, async () => {
-  const ws = await freshWorkspace('dev-rps');
+  const ws = await verifiedWorkspace('dev-rps');
   const key = (await mintKey(ws, { scopes: ['wallet:read'] })).key;
   const workspace = await call('GET', '/v1/workspace', { token: ws.token, workspace: ws.workspace });
   assert.equal(workspace.body.key_rps_limit, 50);
@@ -638,7 +633,7 @@ test('errors: problem shape, typed codes and unknown routes', async () => {
   const notFound = await call('GET', '/v1/nothing');
   assert.equal(notFound.headers.get('content-type'), 'application/problem+json');
   assert.deepEqual(notFound.body, { type: 'https://api.opensms.io/problems/not_found', title: 'Not Found', status: 404, detail: 'The requested endpoint was not found.', code: 'not_found' });
-  const ws = await freshWorkspace('dev-errors');
+  const ws = await verifiedWorkspace('dev-errors');
   const legal = await call('POST', '/v1/legal/accept', { token: ws.token, workspace: ws.workspace, body: { document: 'terms', version: '0.9' } });
   assert.equal(legal.body.code, 'legal_version_not_current');
   assert.equal(legal.body.type, 'https://api.opensms.io/problems/legal_version_not_current');
@@ -647,7 +642,7 @@ test('errors: problem shape, typed codes and unknown routes', async () => {
 // ---------------------------------------------------------------- billing
 
 test('billing: balances, ledger, practice credit, pricing, spend cap, invoices, top-ups', async () => {
-  const ws = await freshWorkspace('dev-billing');
+  const ws = await verifiedWorkspace('dev-billing');
   const S = { token: ws.token, workspace: ws.workspace };
   const K = { token: (await mintKey(ws, { scopes: ['wallet:read', 'pricing:read', 'wallet:topup'] })).key };
   // A background job funds the sandbox wallet about once a second after creation.
@@ -687,7 +682,7 @@ test('billing: balances, ledger, practice credit, pricing, spend cap, invoices, 
 // ---------------------------------------------------------------- going live
 
 test('going live: onboarding steps, documents, legal, manual top-up, operator gates, request-live', async () => {
-  const ws = await freshWorkspace('dev-golive');
+  const ws = await verifiedWorkspace('dev-golive');
   const S = { token: ws.token, workspace: ws.workspace };
   const onboarding = (await call('GET', '/v1/onboarding', S)).body;
   assert.deepEqual(onboarding.steps.map((s) => s.step), ['admin_approved', 'company_details', 'documents_uploaded', 'email_verified', 'payment_method_added', 'phone_verified', 'sender_id_approved', 'wallet_funded']);
@@ -753,13 +748,14 @@ test('going live: onboarding steps, documents, legal, manual top-up, operator ga
 
 const SDK_DIR = process.env.OPENSMS_SDK_DIR;
 test('sdk: documented example runs against the API', { skip: !SDK_DIR && 'set OPENSMS_SDK_DIR to a built copy of opensms-sdks/packages/typescript (see integrate/sdk.md)' }, async () => {
-  const ws = await freshWorkspace('dev-sdk');
+  const ws = await verifiedWorkspace('dev-sdk');
   const key = (await mintKey(ws, { scopes: ['wallet:read', 'messages:write'] })).key;
   // Written inside the package so the bare '@opensms/sdk' import resolves by self-reference.
   const file = join(SDK_DIR, 'docs-example.mjs');
   writeFileSync(file, snippet('integrate/sdk.md', 'sdk-example'));
   try {
-    const res = run(process.execPath, [file], { OPENSMS_API_KEY: key, OPENSMS_BASE_URL: API });
+    setFixtureEmailVerified(ws, false);
+  const res = run(process.execPath, [file], { OPENSMS_API_KEY: key, OPENSMS_BASE_URL: API });
     const [walletLine, sendLine] = res.stdout.trim().split('\n');
     assert.match(walletLine, /^wallet sandbox KES \d/, res.stderr);
     assert.equal(sendLine, 'refused 403 email verification is required for sandbox sending', res.stderr);

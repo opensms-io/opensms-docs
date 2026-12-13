@@ -6,6 +6,7 @@
 //   OPENSMS_ADMIN_PASSWORD
 //   OPENSMS_ADMIN_TOTP_SECRET
 import { createHmac } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 export const API = process.env.OPENSMS_API ?? 'http://127.0.0.1:18180';
 
 let counter = 0;
@@ -33,6 +34,31 @@ export async function freshWorkspace(label = 'docs') {
   });
   if (res.status !== 201) throw new Error(`signup failed: ${res.status} ${JSON.stringify(res.body)}`);
   return { email, password, token: res.body.token, workspace: res.body.workspace.id, session: res.body };
+}
+
+const fixtureDSN = process.env.OPENSMS_FIXTURE_DSN;
+const localAPI = ['127.0.0.1', 'localhost', '[::1]'].includes(new URL(API).hostname);
+export const fixtureUnavailable = (!fixtureDSN || !localAPI) &&
+  'set OPENSMS_FIXTURE_DSN and use a loopback API for verified fixtures';
+
+/** Set verification for a synthetic owner created by this test suite. */
+export function setFixtureEmailVerified(ws, verified = true) {
+  if (fixtureUnavailable) throw new Error(fixtureUnavailable);
+  const userID = ws.session.user_id;
+  const uuid = /^[a-f0-9-]{36}$/;
+  if (!uuid.test(userID) || !uuid.test(ws.workspace)) throw new Error('invalid workspace fixture ID');
+  const state = verified ? `insert into onboarding_states(workspace_id, step, status, updated_by)
+    values('${ws.workspace}', 'email_verified', 'approved', '${userID}')
+    on conflict(workspace_id, step) do update set status = 'approved'` :
+    `update onboarding_states set status = 'pending' where workspace_id = '${ws.workspace}' and step = 'email_verified'`;
+  execFileSync('psql', [fixtureDSN, '-X', '-v', 'ON_ERROR_STOP=1', '-qc',
+    `update users set email_verified_at = ${verified ? 'now()' : 'null'} where id = '${userID}'; ${state};`]);
+}
+
+export async function verifiedWorkspace(label) {
+  const ws = await freshWorkspace(label);
+  setFixtureEmailVerified(ws);
+  return ws;
 }
 
 /** Mint an API key in a workspace and return the plaintext secret plus metadata. */

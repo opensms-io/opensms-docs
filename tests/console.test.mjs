@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
-import { API, adminToken, call, freshWorkspace } from './lib.mjs';
+import { API, adminToken, call, verifiedWorkspace, setFixtureEmailVerified } from './lib.mjs';
 
 let n = 0;
 const key = () => `console-docs-${process.pid}-${Date.now()}-${n++}`;
@@ -69,7 +69,7 @@ function makePdf(text) {
 const MINI_PDF = makePdf('SAMPLE document for the OpenSMS guides');
 
 test('overview: analytics need an environment and start empty', async () => {
-  const ws = await freshWorkspace('console-overview');
+  const ws = await verifiedWorkspace('console-overview');
   const bare = await call('GET', '/v1/analytics/overview?range=30d', { token: ws.token, workspace: ws.workspace });
   assert.equal(bare.status, 400);
   assert.equal(bare.body.detail, 'X-Environment must be live or sandbox');
@@ -87,7 +87,7 @@ test('overview: analytics need an environment and start empty', async () => {
 });
 
 test('billing: sandbox wallet, sandbox credits and their limits', async () => {
-  const ws = await freshWorkspace('console-billing');
+  const ws = await verifiedWorkspace('console-billing');
   const api = scoped(ws);
   // The daily reset job tops a new sandbox wallet up to 10,000 within seconds.
   let balance;
@@ -118,7 +118,7 @@ test('billing: sandbox wallet, sandbox credits and their limits', async () => {
 });
 
 test('billing: live funding cannot complete on the docs stack', async () => {
-  const ws = await freshWorkspace('console-live-funding');
+  const ws = await verifiedWorkspace('console-live-funding');
   const live = scoped(ws, 'live');
   const wallet = await live('GET', '/v1/wallet');
   assert.equal(wallet.body.data[0].environment, 'live');
@@ -140,7 +140,7 @@ test('billing: live funding cannot complete on the docs stack', async () => {
 });
 
 test('routes: six active markets, no provider routes, fallback toggle', async () => {
-  const ws = await freshWorkspace('console-routes');
+  const ws = await verifiedWorkspace('console-routes');
   const api = scoped(ws);
   const countries = await api('GET', '/v1/countries');
   assert.deepEqual(countries.body.filter((c) => c.status === 'active').map((c) => c.iso2).sort(), ['GB', 'GH', 'KE', 'NG', 'US', 'ZA']);
@@ -154,7 +154,7 @@ test('routes: six active markets, no provider routes, fallback toggle', async ()
 });
 
 test('go live and verification: checklist, company details, documents, phone, review', async () => {
-  const ws = await freshWorkspace('console-golive');
+  const ws = await verifiedWorkspace('console-golive');
   const api = scoped(ws);
   const start = await api('GET', '/v1/onboarding');
   assert.equal(start.body.live_status, 'sandbox');
@@ -231,7 +231,7 @@ test('go live and verification: checklist, company details, documents, phone, re
 });
 
 test('compliance: suppressions and a market\'s rules', async () => {
-  const ws = await freshWorkspace('console-compliance');
+  const ws = await verifiedWorkspace('console-compliance');
   const api = scoped(ws);
   const add = await api('POST', '/v1/compliance/suppressions', { e164: '+254700000009', reason: 'stop_keyword' });
   assert.equal(add.status, 201);
@@ -262,7 +262,7 @@ test('compliance: suppressions and a market\'s rules', async () => {
 });
 
 test('notifications: inbox, mark read, preferences', async () => {
-  const ws = await freshWorkspace('console-notifications');
+  const ws = await verifiedWorkspace('console-notifications');
   const api = scoped(ws);
   // The welcome notification is written by a background worker a moment after signup.
   let created;
@@ -287,7 +287,7 @@ test('notifications: inbox, mark read, preferences', async () => {
 });
 
 test('settings: workspace, export, team invitations, deletion rules', async () => {
-  const ws = await freshWorkspace('console-settings');
+  const ws = await verifiedWorkspace('console-settings');
   const api = scoped(ws);
   const renamed = await api('PUT', '/v1/workspace', { name: 'Acme Clinics' });
   assert.equal(renamed.status, 200);
@@ -317,7 +317,7 @@ test('settings: workspace, export, team invitations, deletion rules', async () =
   assert.equal(inv.body.delivery_status, 'not_queued');
   const listed = await api('GET', '/v1/invitations?limit=100');
   assert.equal(listed.body.items[0].status, 'pending');
-  const mate = await freshWorkspace('console-mate');
+  const mate = await verifiedWorkspace('console-mate');
   const accept = await call('POST', `/v1/auth/invitations/${inv.body.token}/accept`, { token: mate.token });
   assert.equal(accept.status, 403);
   assert.equal(accept.body.detail, 'Verified invited email identity required.');
@@ -330,7 +330,7 @@ test('settings: workspace, export, team invitations, deletion rules', async () =
 });
 
 test('security: two-factor setup, recovery codes, sessions', async () => {
-  const ws = await freshWorkspace('console-security');
+  const ws = await verifiedWorkspace('console-security');
   const api = scoped(ws);
   const setup = await api('POST', '/v1/auth/2fa/setup');
   assert.equal(setup.status, 200);
@@ -355,7 +355,7 @@ test('security: two-factor setup, recovery codes, sessions', async () => {
 });
 
 test('api keys and sending: the example and states quoted in api-keys.md and messages.md', async () => {
-  const ws = await freshWorkspace('console-keys');
+  const ws = await verifiedWorkspace('console-keys');
   const api = scoped(ws);
   const created = await api('POST', '/v1/keys', { label: 'rot', test: true });
   assert.equal(created.status, 201);
@@ -367,13 +367,15 @@ test('api keys and sending: the example and states quoted in api-keys.md and mes
   assert.equal(noLabel.status >= 400, true);
   assert.match(noLabel.body.detail, /label is required/);
 
-  // An unverified account cannot send, even in sandbox and even with a key.
+  // Simulate verification becoming pending after the sandbox key was issued.
+  setFixtureEmailVerified(ws, false);
   const send = await call('POST', '/v1/messages', {
     headers: { authorization: `Bearer ${created.body.key}`, 'idempotency-key': key() },
     body: { to: '+254700000001', text: 'Hi Wanjiru, your appointment is confirmed.' },
   });
   assert.equal(send.status >= 400, true);
   assert.match(send.body.detail, /email verification is required for sandbox sending/);
+  setFixtureEmailVerified(ws);
 
   const rotated = await api('POST', `/v1/keys/${created.body.key_info.id}/rotate`);
   assert.equal(rotated.status >= 200 && rotated.status < 300, true, `rotate ${rotated.status}`);
