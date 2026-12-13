@@ -1,6 +1,6 @@
 # Compliance and verification
 
-This guide covers two things that keep your messaging legal. **Compliance** (`/app/compliance`) is where you keep the list of numbers you must not message and read the quiet hours and content rules OpenSMS applies. **Business verification** (`/app/verification/company` and `/app/verification/documents`) is where the workspace owner tells OpenSMS who the business is and uploads the papers to prove it, which is required before you can [go live](go-live.md). It is written for workspace owners and admins, and for anyone who handles opt-outs or complaints.
+This guide covers two things that keep your messaging legal. **Compliance** (`/app/compliance`) is where you keep the list of numbers you must not message and read the quiet hours and content rules OpenSMS applies. **Business verification** (`/app/verification/company` and `/app/verification/documents`) is where the workspace owner tells OpenSMS who the business is and uploads the papers to prove it, which is required to register your own sender ID. See [Go live](go-live.md) for shared-sender access. It is written for workspace owners and admins, and for anyone who handles opt-outs or complaints.
 
 ## Compliance
 

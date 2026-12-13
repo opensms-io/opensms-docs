@@ -481,7 +481,7 @@ for sender in page.items {
 
 When you omit `sender_id`, the server uses, in order: the workspace's approved default sender; the approved default sender of a healthy route for the destination; in the sandbox only, the platform sender `OPENSMS`. If none applies the send fails with `422` `"no approved default sender_id is configured"`. A `sender_id` that is not approved for your workspace fails with `422` `"sender_id is not approved for this workspace"`.
 
-Requesting your own sender ID is part of [going live](../getting-started/going-live.md#10-get-a-sender-id-approved).
+Requesting your own sender ID is part of [going live](../getting-started/going-live.md#business-verification-and-sender-registration).
 
 ## Traffic types
 

@@ -431,7 +431,7 @@ Top-ups are live only. Real refusals:
 {"type":"about:blank","title":"Forbidden","status":403,"detail":"payer email must belong to a verified workspace member"}
 ```
 
-Initializing a payment never credits the wallet. If a top-up call times out, retry with the same `Idempotency-Key`; a new key could start a second payment. See [going live](../getting-started/going-live.md#5-fund-the-live-wallet) for the manual transfer example.
+Initializing a payment never credits the wallet. If a top-up call times out, retry with the same `Idempotency-Key`; a new key could start a second payment. See [going live](../getting-started/going-live.md#fund-the-live-wallet) for the manual transfer example.
 
 ## Kenya sender registration packages and invoices
 
