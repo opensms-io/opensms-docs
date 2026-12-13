@@ -20,7 +20,7 @@ The Carriers page (`/admin/carriers`) lists the mobile networks inside each coun
 3. Enter the carrier name, prefixes (comma separated) and MCC/MNC codes (comma separated, digits only).
 4. Save.
 
-> **Known issue.** The MCC/MNC box's placeholder shows `639-02, 639-07`, but the API accepts digits only (5 or 6 per code). Typing codes in the placeholder's format fails with `400 invalid operator code`. Enter them as `63902, 63907`.
+Enter MCC/MNC codes as digits (for example `63902`) or in the console’s hyphenated format (`639-02`). The API stores the digits.
 
 The same thing through the API (real call on the docs stack):
 

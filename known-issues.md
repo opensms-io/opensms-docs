@@ -44,7 +44,6 @@ tracked on GitHub; when one is fixed, the matching guide is updated and the entr
 | Audit search by email does nothing | The API matches only actor type or an exact actor id. ([frontend#92](https://github.com/opensms-io/frontend/issues/92)) | `api/internal/admin/audit.go:88` |
 | Users show "No workspace" | `GET /admin/v1/users` returns no memberships. | `api/internal/admin/users.go:241` |
 | Workspace search does nothing | The console sends `search`, but the list API ignores it and returns every workspace. ([frontend#108](https://github.com/opensms-io/frontend/issues/108)) | `api/internal/admin/http.go:526-553` |
-| The carrier MCC/MNC example is rejected | The placeholder `639-02` answers `400 invalid operator code`. ([frontend#87](https://github.com/opensms-io/frontend/issues/87)) | `frontend/src/routes/admin/Carriers.tsx` |
 | The rail shows every page to every role | Gating is per page ("Not authorized"), not in the menu. | `frontend/src/components/auth/AdminProtected.tsx` |
 
 ## API behaviour not in the contract

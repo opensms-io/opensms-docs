@@ -16,7 +16,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { readFileSync, appendFileSync } from 'node:fs';
-import { API, call as rawCall, freshWorkspace, adminLogin, adminToken, totp } from './lib.mjs';
+import { API, call as rawCall, freshWorkspace, verifiedWorkspace, adminLogin, adminToken, totp } from './lib.mjs';
 
 const operators = process.env.OPENSMS_DOCS_OPERATORS
   ? JSON.parse(readFileSync(process.env.OPENSMS_DOCS_OPERATORS, 'utf8'))
@@ -128,8 +128,7 @@ test('roles are enforced per endpoint', { skip: needOperators }, async () => {
 });
 
 test('sender ID review: documents, reserved names and the platform decision', async (t) => {
-  const ws = await freshWorkspace('admin-sender');
-  state.senderWs = ws;
+  const ws = await verifiedWorkspace('admin-sender');
   const docs = [];
   for (const kind of ['certificate', 'signatory-id', 'authorization']) {
     const up = await upload('/v1/sender-documents', ws, { kind }, `${kind}.pdf`);
@@ -182,7 +181,7 @@ test('protected sender names block matching requests', async () => {
   const value = `DBANK${uniq.slice(-4)}`;
   const made = await call('reserved-create', 'POST', '/admin/v1/reserved-sender-ids', { token: state.admin, body: { value, reason: 'Regulated bank brand, needs proof of authorization', category: 'financial', status: 'active', country_iso2: 'KE' } });
   assert.equal(made.status, 201);
-  const ws = await freshWorkspace('admin-reserved');
+  const ws = await verifiedWorkspace('admin-reserved');
   const attempt = await call('customer-reserved-request', 'POST', '/v1/sender-ids', {
     token: ws.token, workspace: ws.workspace, headers: { 'x-environment': 'live' },
     body: { value: `${value.slice(0, 1)}-${value.slice(1)}`.toLowerCase(), kind: 'alphanumeric', use_case: 'transactional', countries: ['KE'], documents: [] },
@@ -200,7 +199,7 @@ test('protected sender names block matching requests', async () => {
 });
 
 test('KYC review and the live-access gates', async () => {
-  const ws = await freshWorkspace('admin-kyc');
+  const ws = await verifiedWorkspace('admin-kyc');
   const co = await call('customer-company', 'PUT', '/v1/onboarding/company', { token: ws.token, workspace: ws.workspace, body: { name: 'Acme Clinic Ltd', country_iso2: 'KE', registration_number: 'PVT-2026-0099' } });
   assert.equal(co.status, 200);
   const docs = [];
@@ -244,7 +243,7 @@ test('pricing: preview a margin and import a workspace price', async (t) => {
   assert.equal(list.status, 200);
   const ke = list.body.find((p) => p.country_iso2 === 'KE');
   assert.ok(ke, 'a Kenya price exists');
-  const ws = await freshWorkspace('admin-pricing');
+  const ws = await verifiedWorkspace('admin-pricing');
   const csv = `country_id,workspace_id,product,markup_type,markup_value,sell_currency,effective_from,reason\n${ke.country_id},${ws.workspace},sms,absolute_price,0.85,KES,${new Date().toISOString().replace(/\.\d+Z$/, 'Z')},Negotiated rate for annual contract\n`;
   const form = () => { const fd = new FormData(); fd.append('file', new Blob([csv], { type: 'text/csv' }), 'prices.csv'); fd.append('reason', 'Negotiated rate for annual contract'); return fd; };
   const post = async (token, key) => {
@@ -290,7 +289,7 @@ test('payments: manual transfer queue and wallet adjustment', async () => {
   const reviews = await call('payment-reviews', 'GET', '/admin/v1/payment-reviews', { token: state.admin });
   assert.equal(reviews.status, 200);
   // The console's wallet adjustment form posts here, but the API has no such route.
-  const ws = await freshWorkspace('admin-wallet');
+  const ws = await verifiedWorkspace('admin-wallet');
   const adjust = await call('wallet-adjust-missing', 'POST', `/admin/v1/workspaces/${ws.workspace}/wallet/adjust`, { token: state.admin, body: { amount: '25.00', reason: 'Goodwill credit' } });
   assert.equal(adjust.status, 404);
 });
@@ -310,6 +309,10 @@ test('catalogue: country, carrier, provider and a disabled route', async () => {
   assert.equal(edit.body.iso2, 'RW');
   const carrier = await call('carrier-create', 'POST', '/admin/v1/carriers', { token: state.admin, body: { country_id: ke.id, name: `Docs Carrier ${uniq}`, prefixes: [], mcc_mnc: [] } });
   assert.equal(carrier.status, 201);
+  // The API normalizes an MCC/MNC entered as shown in the carrier form.
+  const mcc = await call('console-carrier-mcc-hyphen', 'POST', '/admin/v1/carriers', { token: state.admin, body: { country_id: ke.id, name: `Docs placeholder ${uniq}`, prefixes: [], mcc_mnc: ['639-02'] } });
+  assert.equal(mcc.status, 201);
+  assert.deepEqual(mcc.body.mcc_mnc, ['63902']);
   const carrierPatch = await call('carrier-update', 'PATCH', `/admin/v1/carriers/${carrier.body.id}`, { token: state.admin, body: { name: `Docs Carrier ${uniq} (renamed)` } });
   assert.equal(carrierPatch.status, 200);
   const provider = await call('provider-create', 'POST', '/admin/v1/providers', { token: state.admin, body: { slug: `docs-provider-${uniq}`, name: `Docs Provider ${uniq}`, protocol: 'http', adapter: 'generic_http', status: 'pending_integration', dlr_supported: true, supports_alphanumeric: true, supports_numeric: true } });
@@ -374,7 +377,7 @@ test('notifications: alert rules and the operator inbox', async () => {
   // A rule only matches events after it was saved; the worker fills the inbox on its next pass.
   const watch = await call('alert-rule-workspace-created', 'POST', '/admin/v1/alerts', { token: state.admin, body: { event: 'workspace.created', channel: 'in_app', target: me, enabled: true, reason: 'Watch new customer sign-ups' } });
   assert.equal(watch.status, 201);
-  const ws = await freshWorkspace('admin-alert');
+  const ws = await verifiedWorkspace('admin-alert');
   let item;
   for (let i = 0; i < 30 && !item; i++) {
     await new Promise((r) => setTimeout(r, 2000));
@@ -393,7 +396,7 @@ test('notifications: alert rules and the operator inbox', async () => {
 });
 
 test('customer users: lock, force logout, ban and unban', async (t) => {
-  const ws = await freshWorkspace('admin-users');
+  const ws = await verifiedWorkspace('admin-users');
   const found = await call('users-search', 'GET', `/admin/v1/users?email=${encodeURIComponent(ws.email)}`, { token: state.admin });
   assert.equal(found.status, 200);
   assert.equal(found.body.items.length, 1);
@@ -465,7 +468,7 @@ test('settlement: record provider invoice evidence', async () => {
 });
 
 test('audit log, legal documents and finance reads', async () => {
-  const audit = await call('audit-list', 'GET', `/admin/v1/audit?limit=3&workspace_id=${state.senderWs.workspace}`, { token: state.admin });
+  const audit = await call('audit-list', 'GET', '/admin/v1/audit?limit=3', { token: state.admin });
   assert.equal(audit.status, 200);
   assert.ok(audit.body.items.length > 0);
   const badFilter = await call('audit-bad-filter', 'GET', '/admin/v1/audit?action=x', { token: state.admin });
@@ -473,8 +476,8 @@ test('audit log, legal documents and finance reads', async () => {
   const legal = await call('legal-list', 'GET', '/admin/v1/legal', { token: state.admin });
   assert.equal(legal.status, 200);
   // Existing versions remain immutable even when the request uses the default publication reason.
-  const legal = await call('console-legal-publish', 'POST', '/admin/v1/legal', { token: state.admin, body: { kind: 'terms', version: '1.0', url: 'https://opensms.io/legal/terms/1.0', published_at: new Date().toISOString() } });
-  assert.deepEqual([legal.status, legal.body.detail], [409, 'That legal version already exists and is immutable.']);
+  const duplicateLegal = await call('legal-publish-duplicate', 'POST', '/admin/v1/legal', { token: state.admin, body: { kind: 'terms', version: '1.0', url: 'https://opensms.io/legal/terms/1.0', published_at: new Date().toISOString() } });
+  assert.deepEqual([duplicateLegal.status, duplicateLegal.body.detail], [409, 'That legal version already exists and is immutable.']);
   for (const [label, path] of [
     ['settlement-ledger', '/admin/v1/settlement/provider-ledger'],
     ['settlement-invoices', '/admin/v1/settlement/invoices'],
@@ -503,11 +506,8 @@ test('console payloads the API refuses (documented known issues)', async () => {
   // Provider detail form: typed credentials go out as a plain string, even with a valid base URL.
   const creds = await call('console-provider-credentials-string', 'PATCH', `/admin/v1/providers/${state.provider}`, { token: state.admin, body: { status: 'pending_integration', base_url: 'https://api.provider.example/v1', adapter_config: {}, credentials: 'api-key-123' } });
   assert.deepEqual([creds.status, creds.body.detail], [400, 'credentials must be a nonempty object']);
-  // Carrier form: codes typed in the placeholder's hyphenated format.
   const countries = await rawCall('GET', '/admin/v1/countries', { token: state.admin });
   const ke = countries.body.find((c) => c.iso2 === 'KE');
-  const mcc = await call('console-carrier-mcc-hyphen', 'POST', '/admin/v1/carriers', { token: state.admin, body: { country_id: ke.id, name: `Docs placeholder ${uniq}`, prefixes: [], mcc_mnc: ['639-02'] } });
-  assert.deepEqual([mcc.status, mcc.body.detail], [400, 'invalid operator code']);
   // Pricing Import CSV: the console uploads only the file (no reason field). Rows without their
   // own reason are refused before anything is imported.
   const fd = new FormData();
