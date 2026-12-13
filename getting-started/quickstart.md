@@ -62,7 +62,7 @@ The session expires after 30 minutes without use and 30 days after it was issued
 
 ## 2. Verify your email address
 
-Sandbox sending is blocked until the workspace owner's email is verified. Ask for a code, then submit the six digits from the email:
+The owner must verify their email before creating a sandbox key or sending messages. Ask for a code, then submit the six digits from the email:
 
 ```sh
 curl -s -X POST $OPENSMS_API/v1/auth/email/send -H "authorization: Bearer $SESSION"
@@ -242,7 +242,7 @@ The API returns **HTTP 201 Created**. The example shows selected response fields
   "id": "00000000-0000-4000-8000-000000000001",
   "to": "+254700000001",
   "status": "queued",
-  "price": "0",
+  "price": "0.000000",
   "currency": "KES"
 }
 ```
@@ -341,7 +341,7 @@ The lookup returns **HTTP 200 OK** with the same ID. This example shows selected
   "id": "00000000-0000-4000-8000-000000000001",
   "to": "+254700000001",
   "status": "delivered",
-  "price": "0",
+  "price": "0.000000",
   "currency": "KES"
 }
 ```
@@ -466,6 +466,8 @@ Sandbox messages go straight from `queued` to their final status; they do not st
 To be told about status changes instead of polling, add a [webhook](../integrate/delivery-reports-and-webhooks.md) or open a [realtime](../integrate/realtime.md) connection.
 
 ## Troubleshooting
+
+If key creation returns HTTP 403 with code `email_not_verified`, complete [step 2](#2-verify-your-email-address) and then create the key.
 
 If the workspace owner's email is unverified, the send returns **HTTP 403 Forbidden**:
 

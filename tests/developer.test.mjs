@@ -87,39 +87,19 @@ test('quickstart: email verification cannot complete on the local stack', async 
   const ws = await freshWorkspace('dev-verify');
   const send = await call('POST', '/v1/auth/email/send', { token: ws.token });
   assert.equal(send.status, 503);
-  assert.equal(send.body.detail, 'email delivery is not configured');
+  assert.equal(send.body.detail, 'Email service unavailable. Please try again in a few minutes.');
   const verify = await call('POST', '/v1/auth/verify-email', { token: ws.token, body: { code: '123456' } });
   assert.equal(verify.status, 400);
   assert.equal(verify.body.detail, 'invalid or expired verification code');
 });
 
-test('quickstart: an unverified owner cannot send with a sandbox key', async () => {
+test('quickstart: an unverified owner must verify their email before minting a key', async () => {
   const ws = await freshWorkspace('dev-qs');
-  const key = await mintKey(ws, { label: 'quickstart' });
-  assert.match(key.key, /^sk_test_[A-Za-z0-9_-]{32}$/);
-  assert.deepEqual(key.key_info.scopes, ['messages:read', 'messages:write']);
-  const env = { OPENSMS_API_KEY: key.key };
-
-  const curl = run('sh', ['-c', snippet('getting-started/quickstart.md', 'quickstart-curl')], env);
-  assert.equal(curl.status, 0, curl.stderr);
-  const [body, status] = curl.stdout.trim().split('\n');
-  assert.equal(status, '403');
-  assert.equal(JSON.parse(body).detail, GATE);
-
-  const dir = scratch();
-  writeFileSync(join(dir, 'send.mjs'), snippet('getting-started/quickstart.md', 'quickstart-node'));
-  const node = run(process.execPath, [join(dir, 'send.mjs')], env);
-  assert.equal(node.status, 1);
-  assert.match(node.stderr, /opensms error 403 .*email verification is required for sandbox sending/);
-
-  if (hasPythonRequests) {
-    const py = run('python3', ['-'], env, snippet('getting-started/quickstart.md', 'quickstart-python'));
-    assert.equal(py.status, 1);
-    assert.match(py.stdout, /opensms error 403 .*email verification is required for sandbox sending/);
-  }
-
-  const list = JSON.parse(run('sh', ['-c', snippet('getting-started/quickstart.md', 'quickstart-list')], env).stdout);
-  assert.deepEqual(list, { items: [], next_cursor: null });
+  const response = await call('POST', '/v1/keys', {
+    token: ws.token, workspace: ws.workspace, body: { label: 'quickstart', test: true },
+  });
+  assert.equal(response.status, 403);
+  assert.equal(response.body.code, 'email_not_verified');
 });
 
 const fixtureDSN = process.env.OPENSMS_FIXTURE_DSN;
@@ -157,7 +137,7 @@ test('quickstart: verified sandbox send returns 201 and the same ID can be read'
   assert.match(sent.body.id, /^[a-f0-9-]{36}$/);
   assert.equal(sent.body.to, '+254700000001');
   assert.equal(sent.body.status, 'queued');
-  assert.equal(sent.body.price, '0');
+  assert.equal(sent.body.price, '0.000000');
   assert.equal(sent.body.currency, 'KES');
 
   const lookupEnv = { ...env, MESSAGE_ID: sent.body.id };
@@ -172,6 +152,25 @@ test('quickstart: verified sandbox send returns 201 and the same ID can be read'
   } while (Date.now() < deadline);
   assert.equal(lookup.body.status, 'delivered');
   assert.equal(lookup.body.to, sent.body.to);
+
+  const list = run('sh', ['-c', snippet(page, 'quickstart-list')], env);
+  assert.equal(list.status, 0, list.stderr);
+  assert.ok(JSON.parse(list.stdout).items.some((message) => message.id === sent.body.id));
+
+  const dir = scratch();
+  try {
+    writeFileSync(join(dir, 'send.mjs'), snippet(page, 'quickstart-node'));
+    const node = run(process.execPath, [join(dir, 'send.mjs')], env);
+    assert.equal(node.status, 0, node.stderr);
+    assert.match(node.stdout, /status now (queued|delivered)/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  if (hasPythonRequests) {
+    const py = run('python3', ['-'], env, snippet(page, 'quickstart-python'));
+    assert.equal(py.status, 0, py.stderr);
+    assert.match(py.stdout, /status now (queued|delivered)/);
+  }
 });
 
 // ---------------------------------------------------------------- authentication
