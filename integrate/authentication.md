@@ -347,7 +347,7 @@ What two-factor changes:
 
 ## AI assistants
 
-AI assistants do not use either credential. They connect to the OpenSMS MCP server with OAuth: you approve each one on a consent screen, choose one workspace and one environment, and pick from seven of the API key scopes (`messages:read`, `messages:write`, `pricing:read`, `sender-ids:read`, `lookup:read`, `lookup:request`, `wallet:read`). The assistant's access token (`osm_at_...`) only works on the MCP server, and the REST API rejects it. Tool calls are checked against the same scopes as an API key. Not in production yet; see [AI assistants (MCP)](mcp.md).
+AI assistants do not use either credential. They connect to the OpenSMS MCP server with OAuth: you approve each one on a consent screen, choose one workspace and one environment, and pick from seven of the API key scopes (`messages:read`, `messages:write`, `pricing:read`, `sender-ids:read`, `lookup:read`, `lookup:request`, `wallet:read`). The assistant's access token (`osm_at_...`) only works on the MCP server, and the REST API rejects it. Tool calls are checked against the same scopes as an API key. See [AI assistants (MCP)](mcp.md).
 
 ## Related
 

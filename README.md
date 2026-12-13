@@ -37,7 +37,7 @@ Guides for developers calling the API with a key.
 - [Billing and wallet](integrate/billing-and-wallet.md): balances, pricing, spend caps, top-ups
 - [Errors](integrate/errors.md)
 - [Rate limits and idempotency](integrate/rate-limits-and-idempotency.md)
-- [AI assistants (MCP)](integrate/mcp.md): connect Claude, ChatGPT, Cursor, VS Code and other assistants with OAuth, scopes and spend caps (not in production yet)
+- [AI assistants (MCP)](integrate/mcp.md): connect Claude, ChatGPT, Cursor, VS Code and other assistants with OAuth, scopes and spend caps
 - [SDKs](integrate/sdk.md): official clients for TypeScript, Python, Go, .NET, Java, Rust, Ruby, PHP and Swift
 
 ## Reference

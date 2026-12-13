@@ -21,6 +21,8 @@ To request workspace approval, choose an eligible saved identity or create one. 
 3. Under **Documents**, add the required registration or incorporation, address and identity evidence.
 4. Under **Review and submit**, complete the displayed security and legal checks, then select **Submit for review**. The owner submits the application and can use **Refresh status** to check the outcome. If changes are requested, update the details or evidence and resubmit.
 
+When the review asks you to verify a phone number, select the country code, enter the mobile number and select **Send code**. Enter the six-digit SMS code for that number. You can resend after one minute, and the code expires after ten minutes. The console sends the number as `phone_e164`, then submits the returned `challenge_id` with the code. See the [onboarding API reference](../reference/api/onboarding.md) for both requests.
+
 The identity profile stores the reviewed legal details and evidence. The application also records how the workspace will use SMS. If your workspace is already live, you can save a draft and keep your existing access. If submission requires pausing live access, the form asks you to acknowledge the pause.
 
 After approval of your business evidence, [register the sender](sender-ids.md) for the intended destinations and check its network status. Use the live wallet to pay for traffic and handle any sender registration fee from the sender invoice. See [Billing](billing.md) for funding and [Going live](../getting-started/going-live.md#create-a-live-key-and-check-readiness) for key creation and readiness checks.

@@ -46,7 +46,18 @@ The list shows each **Number**, its **Reason** and when it was **Added**, 50 per
 
 #### Import a list
 
-The **Import a suppression list** box accepts a .csv or .txt file with one number per row. If an import is refused with "items must contain between 1 and 10000 suppressions", add the numbers one at a time, or ask your developer to use the import API (`POST /v1/compliance/suppressions/import` with a JSON list), which answers with the counts, for example `{"created": 2, "received": 2}`.
+The **Import a suppression list** box accepts a `.csv` or `.txt` file with 1 to 10,000 entries. Use one international number per row. You can add a comma and a reason (`stop_keyword`, `manual`, `complaint` or `invalid_number`). Rows without a reason use `manual`. Fix any rows flagged by validation and select the file again. Existing suppressions are skipped.
+
+The console reads the file and sends JSON. You can also send the items directly with the API:
+
+```http
+POST /v1/compliance/suppressions/import
+Content-Type: application/json
+
+{"items":[{"e164":"+254700567891","reason":"manual"},{"e164":"+254700567892","reason":"stop_keyword"}]}
+```
+
+The response gives the counts received and created, for example `{"created":2,"received":2}`.
 
 ### Quiet hours
 

@@ -11,7 +11,6 @@ tracked on GitHub; when one is fixed, the matching guide is updated and the entr
 | Issue | What happens | Where |
 |---|---|---|
 | Batch send upload always fails | Uploading any CSV on **Messages > Batch send** answers "The requested endpoint was not found."; the console posts to a route the API does not serve. `POST /v1/messages/batch` works. | console batch upload (found while writing the Messages guide) |
-| Suppression list import always fails | The console uploads a multipart file; the API accepts only JSON `{items: [...]}`. ([frontend#41](https://github.com/opensms-io/frontend/issues/41)) | `frontend/src/lib/api/endpoints.ts:1013-1016` |
 | Sandbox magic numbers are described wrongly | The Sandbox page says `+254700000002` fails, `003` expires and `004` stays sent. The mock provider actually delivers `+2547000000NN`, fails `+2547000001NN` (carrier_rejected) and expires `+2547000002NN` (dlr_timeout). ([frontend#74](https://github.com/opensms-io/frontend/issues/74)) | `frontend/src/routes/app/Sandbox.tsx:30-40`, `api/internal/providers/mock/mock.go:62-64` |
 | Compliance rules show the wrong country | Quiet hours and Content rules show the first active country (United Kingdom locally), not the workspace's markets, so Kenya's rules are invisible. | `frontend/src/routes/app/Compliance.tsx` |
 | Export expiry reads "Download it before just now" | A future expiry is rendered with a past-tense relative time. | `frontend/src/routes/app/settings/Workspace.tsx` |
@@ -31,7 +30,6 @@ tracked on GitHub; when one is fixed, the matching guide is updated and the entr
 |---|---|---|
 | No manual wallet credit | The workspace Wallet adjustment form posts to `/admin/v1/workspaces/{id}/wallet/adjust`, which does not exist (404). ([frontend#109](https://github.com/opensms-io/frontend/issues/109)) | `frontend/src/lib/api/endpoints.ts:1348-1349` |
 | Invite and remove operator fail | Both omit the required reason (422). ([frontend#99](https://github.com/opensms-io/frontend/issues/99)) | `frontend/src/lib/api/endpoints.ts:1500-1505`, `api/internal/admin/admins.go:173` |
-| Incidents are effectively read-only | Create, status change and update send fields the API rejects: "Provide bounded incident fields, reason and Idempotency-Key." ([frontend#97](https://github.com/opensms-io/frontend/issues/97)) | `frontend/src/routes/admin/Incidents.tsx:31-35,127-134,165` |
 | Saving a provider fails | The form sends `base_url: null` and credentials as a string (400). ([frontend#106](https://github.com/opensms-io/frontend/issues/106)) | `frontend/src/routes/admin/provider/Detail.tsx:70-78` |
 | Pricing CSV import needs a reason column | The form sends no reason field; a random Idempotency-Key per upload also stops re-uploads being treated as replays. | `frontend/src/lib/api/endpoints.ts:1287-1290` |
 | Actions needing a fresh code force a sign-out | The console has no step-up prompt; only the login page calls `/admin/v1/auth/2fa/verify`. | `frontend/src/routes/admin/Login.tsx` |

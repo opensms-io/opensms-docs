@@ -20,17 +20,11 @@ What is public and what is private:
 - `title`, `severity`, `status` and each update's `body` appear on the status page while the incident is not resolved. Write them for customers.
 - `reason` is required on every create and change, and goes only to the [audit log](audit-log.md).
 
-## Known issue: the console forms do not save
+## Publish and update from the console
 
-> The **Create incident** dialog, the **Post an update** box and the status buttons on this page send requests the API refuses. They leave out the required `reason` (and, for create, the public `body`), and they send fields the server owns (`started_at`, `resolved_at`, `updates`). Every one of them gets:
->
-> ```json
-> 400 {"type":"about:blank","title":"Bad Request","status":400,"detail":"Provide bounded incident fields, reason and Idempotency-Key."}
-> ```
->
-> This was checked on the docs stack with the same payloads the console sends. Until it is fixed, publish and update incidents through the API as shown below. The page still works for reading incidents and their updates.
-
-![Create incident dialog](../assets/screens/admin/incidents-new.png)
+1. Open **Create incident**. Set the title, severity and initial status, and select affected countries or providers if known.
+2. Enter the **Initial public update** and a separate **Reason (private audit note)**. Enter at most 4,000 characters in a public update and 5 to 1,000 characters in an audit reason.
+3. Open the published incident. To report new information, select **Post an update** and supply the public update and private reason. To move the incident through its lifecycle, select **Change status**, choose the next status, enter a private reason and select **Save status**.
 
 ## Publish an incident (API)
 

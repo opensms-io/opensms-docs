@@ -147,7 +147,6 @@ These were found while writing this section. The API behaviour is what is docume
 - KYC approve and reject, and every customer user action (ban and unban included), answer `204 No Content` with no body. Re-read the workspace or user to see the result. See [Workspaces](workspaces.md#example-reject-kyc-real-calls) and [Users](users.md#act-on-an-account).
 - Several console forms leave out a field the API requires, so they fail until fixed. Use the API calls shown in each guide instead:
   - **Provider detail** save sends `base_url: null` and plain-text credentials (`400`). See [Providers](providers.md#configure-a-provider-detail-page).
-  - **Create incident**, **Post an update** and the incident status buttons send no reason (`400`). See [Incidents](incidents.md#known-issue-the-console-forms-do-not-save).
   - **Import CSV** on Pricing sends no reason field, so every CSV row needs its own, and it sends a fresh random `Idempotency-Key` per upload, so a retried upload is a new import rather than a replay. See [Pricing](pricing.md#in-the-console).
 - The console has no pages for accepting or declining an operator invitation. See [Admins](admins.md#accepting-an-invitation).
 - The Audit page's Actor search promises email search, but the API matches only an exact actor ID or type. See [Audit log](audit-log.md#search-the-log).

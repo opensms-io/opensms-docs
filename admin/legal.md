@@ -11,7 +11,7 @@ The Legal page (`/admin/legal`) lists the versions of the three documents custom
 | `kind` | `terms`, `privacy` or `dpa`. |
 | `version` | 1 to 128 characters, for example `2026-10-01` or `v2`. A kind and version pair can only be published once. |
 | `url` | Where the document lives. Must be HTTPS with no user info, query or fragment. opensms does not fetch it. |
-| `reason` | Optional. Why you are publishing (3 to 1000 characters). The audit log uses `Published through admin console` when omitted. |
+| `reason` | Why you are publishing (3 to 1000 characters). The console requires it. An API client may omit it to use the default audit note. |
 | `published_at` | Optional. Set by the server; if you send one it must be within five minutes of now. |
 
 Versions are immutable. You cannot edit or delete one. To fix a mistake, publish a new version.
@@ -27,9 +27,9 @@ Versions are immutable. You cannot edit or delete one. To fix a mistake, publish
 1. Put the new document at its final HTTPS URL.
 2. On **Legal**, click **Publish new version**.
 3. Choose the **Document type**, enter the **Version** and the **Document URL**.
-4. Publish.
+4. Enter a **Publication reason** and publish. The reason appears in the audit log.
 
-To supply a custom audit reason, publish with the API:
+You can also publish with the API:
 
 ```http
 POST /admin/v1/legal

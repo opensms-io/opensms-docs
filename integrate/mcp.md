@@ -2,6 +2,8 @@
 
 OpenSMS runs a hosted Model Context Protocol (MCP) server, so an AI assistant such as Claude, ChatGPT, Cursor or VS Code can send SMS, run one-time passcodes, look up numbers and read delivery status for you. This page is for developers and workspace owners connecting an assistant: how to connect each client, what an assistant is allowed to do, the limits that keep it safe, and the full reference for every tool, resource and prompt.
 
+Connect to `https://opensms.io/mcp` using OAuth. Choose a workspace you belong to and approve only the scopes you need. Start with sandbox. Only owners and admins can select live for a workspace approved for live sending. To check the connection without sending SMS, list the available tools in your client.
+
 ## At a glance
 
 | Setting | Value |
