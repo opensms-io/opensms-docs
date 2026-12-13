@@ -1,6 +1,6 @@
 # Going live
 
-Choose a route from **Workspace > Go live** in the console.
+Open **Go live** and choose **Developer activation** or **Business verification**.
 
 | If you need | Choose |
 | --- | --- |
@@ -12,6 +12,8 @@ The API examples use `https://api.opensms.io`. The onboarding endpoints require 
 ```sh
 export OPENSMS_API=https://api.opensms.io
 ```
+
+![Go live page offering developer activation and business verification above the four developer readiness checks](../assets/screens/console/go-live/developer-activation.png)
 
 ## Developer self-activation
 

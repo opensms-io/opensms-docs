@@ -1,6 +1,8 @@
 # Go live
 
-Open **Go live** under **Workspace** (`/app/go-live`). Choose shared-sender live access for your project, or verify a registered business or company to use your own sender ID.
+Open **Go live** under **Workspace** (`/app/go-live`). Choose **Developer activation** for shared-sender live access, or **Business verification** to verify a registered business or company and register your own sender ID.
+
+![Go live page showing the four developer activation checks and the Business verification tab](../assets/screens/console/go-live/developer-activation.png)
 
 ## Turn on live sending with a shared sender
 
@@ -11,6 +13,8 @@ After activation you can send as **OPENSMS** or **TextSMS** on eligible routes. 
 ## Apply with a business identity
 
 For a registered sender, choose or create a registered business or company identity. An already live developer workspace can select **Verify a business to use your own sender ID** from the same page.
+
+![Business verification tab showing the four application stages and the Individual, Registered business and Company choices](../assets/screens/console/go-live/business-verification.png)
 
 1. Under **About you**, enter the registered details or select an existing eligible identity.
 2. Under **Your project**, enter the project details, what you plan to send and a sample message.
