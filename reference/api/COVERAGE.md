@@ -4,9 +4,9 @@
 
 Which customer operations were exercised against a live local stack while writing this reference, with the observed status, and why the rest were not. For maintainers of these docs and anyone judging how far to trust an example. Every example on the reference pages is a real response from these runs (secrets redacted to a prefix).
 
-Exercised live: **172 of 259** operations. **130** returned a success status; **42** could only be exercised up to a refusal (`error path only`), and the "Notes" column says why. **87** not called.
+Exercised live: **172 of 259** operations. **127** returned a success status; **45** could only be exercised up to a refusal (`error path only`), and the "Notes" column says why. **87** not called.
 
-**Regenerating.** From the docs repo: `node scripts/gen-reference.mjs` re-renders from the spec and the saved examples; `node scripts/gen-reference.mjs --capture` re-runs every example against a live API first (it needs `OPENSMS_API`, `OPENSMS_ADMIN_EMAIL`, `OPENSMS_ADMIN_PASSWORD` and `OPENSMS_ADMIN_TOTP_SECRET`). `tests/reference.test.mjs` replays the examples and fails if a status code or key field changes. The published pages reword the notes below for customers (`PUBLIC_NOTES` in the generator) and swap loopback hosts for documentation values.
+**Regenerating.** From the docs repo: `node scripts/gen-reference.mjs` re-renders from the spec and the saved examples; `node scripts/gen-reference.mjs --capture` re-runs every example against a live API first (it needs `OPENSMS_API`, `OPENSMS_ADMIN_EMAIL`, `OPENSMS_ADMIN_PASSWORD` `OPENSMS_ADMIN_TOTP_SECRET` and `OPENSMS_FIXTURE_DSN` for an isolated local stack). `tests/reference.test.mjs` replays the examples and fails if a status code or key field changes. The published pages reword the notes below for customers (`PUBLIC_NOTES` in the generator) and swap loopback hosts for documentation values.
 
 Stack: API built from this repo, development mode, with email delivery, live SMS dispatch, webhook delivery, payments and top-ups disabled, so flows that depend on those can only be shown up to the point where they stop.
 
@@ -14,8 +14,8 @@ Stack: API built from this repo, development mode, with email delivery, live SMS
 
 | Local limitation | Effect |
 | --- | --- |
-| Email delivery is disabled, so no account can verify its email address. | Sandbox sending (`POST /v1/messages`, `/v1/otp/send`, batch and group sends) is refused with 403 or every row is refused; email login codes, password reset, invitation acceptance and received invitations cannot be completed; going live cannot be requested. |
-| No live workspace exists (going live needs a verified email). | Live-only operations (numbers, inbound replies, auto top-up, manual top-up, payment methods) answer 422. |
+| Delivery is disabled. Local fixtures provision verified accounts and explicitly model loss of verification. | The unverified-owner examples demonstrate refused sends. See the quickstart for a successful sandbox send with a verified owner. |
+| These examples use a sandbox workspace. | Live-only operations (numbers, inbound replies, auto top-up, manual top-up, payment methods) answer 422. |
 | Payments, webhook delivery and file scanning are disabled. | Card top-ups are refused; webhook deliveries stay `pending` so replays are refused; uploaded documents stay unscanned so downloads answer 404. |
 | Cookie mode, HTTPS and the metrics listener are off. | `/v1/auth/cookie/exchange` is not mounted (404), realtime tickets are refused (403), `/metrics` is not served on the API port. |
 
@@ -26,17 +26,20 @@ Places where the contract and the running code disagree. Code wins: the referenc
 - 169 of 259 operations have no `tags`, and 37 have no `operationId`. This reference groups untagged operations by path prefix; tooling that groups by tag (Swagger UI, generated SDKs) will put them under "default".
 - api/openapi/customer.yaml:9685: `to: {type: string, pattern: '^\\+[1-9][0-9]{7,14}$'}` is single-quoted YAML, so the regex really contains `\\+` (a literal backslash) and a schema validator would reject every valid E.164 number such as `+254712345678`. It should be `'^\+[1-9][0-9]{7,14}$'`.
 - 7 operations have no `security` entry and the spec has no global default, so the contract does not say how to authenticate them: `GET /v1/wallet/auto-topup`, `PUT /v1/wallet/auto-topup`, `POST /v1/auth/email/send`, `POST /v1/auth/verify-email`, `POST /v1/auth/cookie/exchange`, `POST /v1/realtime/tickets`, `GET /v1/onboarding/documents/{id}/download`.
-- POST /v1/auth/signup (api/openapi/customer.yaml:3324) answered 400, which the contract does not list (documented: 201, 409)
-- GET /v1/invitations (api/openapi/customer.yaml:4062) 200: body.items[].status is returned but not declared (schema is closed)
-- GET /v1/invitations (api/openapi/customer.yaml:4062) 200: body.items[].delivery_status is returned but not declared (schema is closed)
-- POST /v1/messages (api/openapi/customer.yaml:2306) answered 403, which the contract does not list (documented: 201, 400, 401, 409)
-- POST /v1/batches/{id}/stop (api/openapi/customer.yaml:2486) answered 409, which the contract does not list (documented: 200)
-- POST /v1/otp/send (api/openapi/customer.yaml:2526) answered 403, which the contract does not list (documented: 201, 400, 401, 429)
-- PATCH /v1/sender-ids/{id} (api/openapi/customer.yaml:4632) answered 422, which the contract does not list (documented: 200, 400, 401, 403, 409, 503)
-- GET /v1/onboarding (api/openapi/customer.yaml:5563) 200: body.company_details is null, contract says object
-- POST /v1/templates (and the other /v1/templates operations) declare `ApiKey: []` (any scope) in their `security`, but the handler requires `templates:manage`: a key without it gets 403 "templates:manage scope required." (api/openapi/customer.yaml:820).
+- POST /v1/auth/signup (api/openapi/customer.yaml:4568) answered 400, which the contract does not list (documented: 201, 409)
+- GET /v1/workspace (api/openapi/customer.yaml:1069) 200: body.country_iso2 is required by the contract but missing
+- PUT /v1/workspace (api/openapi/customer.yaml:1082) 200: body.country_iso2 is required by the contract but missing
+- GET /v1/invitations (api/openapi/customer.yaml:5376) 200: body.items[].status is returned but not declared (schema is closed)
+- GET /v1/invitations (api/openapi/customer.yaml:5376) 200: body.items[].delivery_status is returned but not declared (schema is closed)
+- POST /v1/batches/{id}/stop (api/openapi/customer.yaml:3730) answered 409, which the contract does not list (documented: 200)
+- POST /v1/otp/send (api/openapi/customer.yaml:3770) answered 403, which the contract does not list (documented: 201, 400, 401, 429)
+- GET /v1/onboarding (api/openapi/customer.yaml:6964) 200: body.live_review_outcome is required by the contract but missing
+- GET /v1/onboarding (api/openapi/customer.yaml:6964) 200: body.live_review_reason is required by the contract but missing
+- GET /v1/onboarding (api/openapi/customer.yaml:6964) 200: body.company_details is null, contract says object
+- POST /v1/onboarding/request-live (api/openapi/customer.yaml:7033) 422 returned `application/json`, contract declares `application/problem+json`
+- POST /v1/templates (and the other /v1/templates operations) declare `ApiKey: []` (any scope) in their `security`, but the handler requires `templates:manage`: a key without it gets 403 "templates:manage scope required." (api/openapi/customer.yaml:1806).
 - `X-Environment` is declared `required: false` on every session operation (components.parameters.SessionEnvironment), but session calls without it are rejected with 400 "X-Environment must be live or sandbox.". The parameter description does say it is required with a session.
-- PUT /v1/webhooks/{id}: the contract marks `enabled` optional with default `true`, but the handler rejects a body without it: 400 "enabled is required" (api/openapi/customer.yaml:3083).
+- PUT /v1/webhooks/{id}: the contract marks `enabled` optional with default `true`, but the handler rejects a body without it: 400 "enabled is required" (api/openapi/customer.yaml:4327).
 
 ## Routes served but not in the contract
 
@@ -53,41 +56,41 @@ The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.
 
 | Operation ID | Operation | Page | Exercised live | Result status | Why not / notes |
 | --- | --- | --- | --- | --- | --- |
-| `listMilestones` | [GET `/v1/milestones`](notifications.md#get-v1milestones) | Notifications | no |  | not attempted |
-| `acknowledgeMilestone` | [POST `/v1/milestones/{id}/ack`](notifications.md#post-v1milestonesidack) | Notifications | no |  | not attempted |
-| `updateMilestonePreferences` | [PATCH `/v1/me/milestone-preferences`](authentication.md#patch-v1memilestone-preferences) | Authentication | no |  | not attempted |
-| `getLiveApplicationDraft` | [GET `/v1/onboarding/application`](onboarding.md#get-v1onboardingapplication) | Onboarding | no |  | not attempted |
-| `saveLiveApplicationDraft` | [PUT `/v1/onboarding/application`](onboarding.md#put-v1onboardingapplication) | Onboarding | no |  | not attempted |
-| `submitLiveApplication` | [POST `/v1/onboarding/application/submit`](onboarding.md#post-v1onboardingapplicationsubmit) | Onboarding | no |  | not attempted |
-| `getWorkspaceFeatures` | [GET `/v1/features`](business-profiles.md#get-v1features) | Business profiles | no |  | not attempted |
-| `listBusinessProfiles` | [GET `/v1/business-profiles`](business-profiles.md#get-v1business-profiles) | Business profiles | no |  | not attempted |
-| `createBusinessProfile` | [POST `/v1/business-profiles`](business-profiles.md#post-v1business-profiles) | Business profiles | no |  | not attempted |
-| `getPrimaryBusinessProfileSelection` | [GET `/v1/business-profiles/primary`](business-profiles.md#get-v1business-profilesprimary) | Business profiles | no |  | not attempted |
-| `selectPrimaryBusinessProfile` | [POST `/v1/business-profiles/{id}/primary`](business-profiles.md#post-v1business-profilesidprimary) | Business profiles | no |  | not attempted |
-| `getBusinessProfile` | [GET `/v1/business-profiles/{id}`](business-profiles.md#get-v1business-profilesid) | Business profiles | no |  | not attempted |
-| `getBusinessProfileImpact` | [GET `/v1/business-profiles/{id}/impact`](business-profiles.md#get-v1business-profilesidimpact) | Business profiles | no |  | not attempted |
-| `archiveBusinessProfile` | [POST `/v1/business-profiles/{id}/archive`](business-profiles.md#post-v1business-profilesidarchive) | Business profiles | no |  | not attempted |
-| `listBusinessProfileRevisions` | [GET `/v1/business-profiles/{id}/revisions`](business-profiles.md#get-v1business-profilesidrevisions) | Business profiles | no |  | not attempted |
-| `createBusinessProfileRevision` | [POST `/v1/business-profiles/{id}/revisions`](business-profiles.md#post-v1business-profilesidrevisions) | Business profiles | no |  | not attempted |
-| `updateBusinessProfileDraft` | [PATCH `/v1/business-profiles/{id}/revisions/{revision_id}`](business-profiles.md#patch-v1business-profilesidrevisionsrevision_id) | Business profiles | no |  | not attempted |
-| `submitBusinessProfileRevision` | [POST `/v1/business-profiles/{id}/revisions/{revision_id}/submit`](business-profiles.md#post-v1business-profilesidrevisionsrevision_idsubmit) | Business profiles | no |  | not attempted |
-| `withdrawBusinessProfileRevision` | [POST `/v1/business-profiles/{id}/revisions/{revision_id}/withdraw`](business-profiles.md#post-v1business-profilesidrevisionsrevision_idwithdraw) | Business profiles | no |  | not attempted |
-| `listBusinessProfileEvidence` | [GET `/v1/business-profiles/{id}/revisions/{revision_id}/evidence`](business-profiles.md#get-v1business-profilesidrevisionsrevision_idevidence) | Business profiles | no |  | not attempted |
-| `attachBusinessProfileEvidence` | [POST `/v1/business-profiles/{id}/revisions/{revision_id}/evidence`](business-profiles.md#post-v1business-profilesidrevisionsrevision_idevidence) | Business profiles | no |  | not attempted |
-| `removeBusinessProfileDraftEvidence` | [DELETE `/v1/business-profiles/{id}/revisions/{revision_id}/evidence/{link_id}`](business-profiles.md#delete-v1business-profilesidrevisionsrevision_idevidencelink_id) | Business profiles | no |  | not attempted |
-| `getBusinessProfileEvidenceImpact` | [GET `/v1/business-profiles/{id}/revisions/{revision_id}/evidence/{link_id}/impact`](business-profiles.md#get-v1business-profilesidrevisionsrevision_idevidencelink_idimpact) | Business profiles | no |  | not attempted |
-| `listBusinessProfileDocuments` | [GET `/v1/business-profiles/{id}/documents`](business-profiles.md#get-v1business-profilesiddocuments) | Business profiles | no |  | not attempted |
-| `uploadBusinessProfileDocument` | [POST `/v1/business-profiles/{id}/documents`](business-profiles.md#post-v1business-profilesiddocuments) | Business profiles | no |  | not attempted |
-| `previewBusinessProfileDocument` | [GET `/v1/business-profiles/{id}/documents/{document_id}/preview`](business-profiles.md#get-v1business-profilesiddocumentsdocument_idpreview) | Business profiles | no |  | not attempted |
-| `listBusinessSignatories` | [GET `/v1/business-profiles/{id}/signatories`](business-profiles.md#get-v1business-profilesidsignatories) | Business profiles | no |  | not attempted |
-| `createBusinessSignatory` | [POST `/v1/business-profiles/{id}/signatories`](business-profiles.md#post-v1business-profilesidsignatories) | Business profiles | no |  | not attempted |
-| `getBusinessSignatory` | [GET `/v1/business-profiles/{id}/signatories/{signatory_id}`](business-profiles.md#get-v1business-profilesidsignatoriessignatory_id) | Business profiles | no |  | not attempted |
-| `listBusinessAuthorityRevisions` | [GET `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions`](business-profiles.md#get-v1business-profilesidsignatoriessignatory_idrevisions) | Business profiles | no |  | not attempted |
-| `createBusinessAuthorityRevision` | [POST `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions`](business-profiles.md#post-v1business-profilesidsignatoriessignatory_idrevisions) | Business profiles | no |  | not attempted |
-| `getBusinessAuthorityRevision` | [GET `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions/{revision_id}`](business-profiles.md#get-v1business-profilesidsignatoriessignatory_idrevisionsrevision_id) | Business profiles | no |  | not attempted |
-| `updateBusinessAuthorityDraft` | [PATCH `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions/{revision_id}`](business-profiles.md#patch-v1business-profilesidsignatoriessignatory_idrevisionsrevision_id) | Business profiles | no |  | not attempted |
-| `submitBusinessAuthorityRevision` | [POST `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions/{revision_id}/submit`](business-profiles.md#post-v1business-profilesidsignatoriessignatory_idrevisionsrevision_idsubmit) | Business profiles | no |  | not attempted |
-| `revokeBusinessAuthorityRevision` | [POST `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions/{revision_id}/revoke`](business-profiles.md#post-v1business-profilesidsignatoriessignatory_idrevisionsrevision_idrevoke) | Business profiles | no |  | not attempted |
+| `listMilestones` | [GET `/v1/milestones`](notifications.md#get-v1milestones) | Notifications | no | probe 200 | No scenario written for this operation. |
+| `acknowledgeMilestone` | [POST `/v1/milestones/{id}/ack`](notifications.md#post-v1milestonesidack) | Notifications | no | probe 404 | No scenario written for this operation. |
+| `updateMilestonePreferences` | [PATCH `/v1/me/milestone-preferences`](authentication.md#patch-v1memilestone-preferences) | Authentication | no | probe 400 | No scenario written for this operation. |
+| `getLiveApplicationDraft` | [GET `/v1/onboarding/application`](onboarding.md#get-v1onboardingapplication) | Onboarding | no | probe 200 | No scenario written for this operation. |
+| `saveLiveApplicationDraft` | [PUT `/v1/onboarding/application`](onboarding.md#put-v1onboardingapplication) | Onboarding | no | probe 200 | No scenario written for this operation. |
+| `submitLiveApplication` | [POST `/v1/onboarding/application/submit`](onboarding.md#post-v1onboardingapplicationsubmit) | Onboarding | no | probe 422 | No scenario written for this operation. |
+| `getWorkspaceFeatures` | [GET `/v1/features`](business-profiles.md#get-v1features) | Business profiles | no | probe 200 | No scenario written for this operation. |
+| `listBusinessProfiles` | [GET `/v1/business-profiles`](business-profiles.md#get-v1business-profiles) | Business profiles | no | probe 200 | No scenario written for this operation. |
+| `createBusinessProfile` | [POST `/v1/business-profiles`](business-profiles.md#post-v1business-profiles) | Business profiles | no | probe 422 | No scenario written for this operation. |
+| `getPrimaryBusinessProfileSelection` | [GET `/v1/business-profiles/primary`](business-profiles.md#get-v1business-profilesprimary) | Business profiles | no | probe 200 | No scenario written for this operation. |
+| `selectPrimaryBusinessProfile` | [POST `/v1/business-profiles/{id}/primary`](business-profiles.md#post-v1business-profilesidprimary) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `getBusinessProfile` | [GET `/v1/business-profiles/{id}`](business-profiles.md#get-v1business-profilesid) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `getBusinessProfileImpact` | [GET `/v1/business-profiles/{id}/impact`](business-profiles.md#get-v1business-profilesidimpact) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `archiveBusinessProfile` | [POST `/v1/business-profiles/{id}/archive`](business-profiles.md#post-v1business-profilesidarchive) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `listBusinessProfileRevisions` | [GET `/v1/business-profiles/{id}/revisions`](business-profiles.md#get-v1business-profilesidrevisions) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `createBusinessProfileRevision` | [POST `/v1/business-profiles/{id}/revisions`](business-profiles.md#post-v1business-profilesidrevisions) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `updateBusinessProfileDraft` | [PATCH `/v1/business-profiles/{id}/revisions/{revision_id}`](business-profiles.md#patch-v1business-profilesidrevisionsrevision_id) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `submitBusinessProfileRevision` | [POST `/v1/business-profiles/{id}/revisions/{revision_id}/submit`](business-profiles.md#post-v1business-profilesidrevisionsrevision_idsubmit) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `withdrawBusinessProfileRevision` | [POST `/v1/business-profiles/{id}/revisions/{revision_id}/withdraw`](business-profiles.md#post-v1business-profilesidrevisionsrevision_idwithdraw) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `listBusinessProfileEvidence` | [GET `/v1/business-profiles/{id}/revisions/{revision_id}/evidence`](business-profiles.md#get-v1business-profilesidrevisionsrevision_idevidence) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `attachBusinessProfileEvidence` | [POST `/v1/business-profiles/{id}/revisions/{revision_id}/evidence`](business-profiles.md#post-v1business-profilesidrevisionsrevision_idevidence) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `removeBusinessProfileDraftEvidence` | [DELETE `/v1/business-profiles/{id}/revisions/{revision_id}/evidence/{link_id}`](business-profiles.md#delete-v1business-profilesidrevisionsrevision_idevidencelink_id) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `getBusinessProfileEvidenceImpact` | [GET `/v1/business-profiles/{id}/revisions/{revision_id}/evidence/{link_id}/impact`](business-profiles.md#get-v1business-profilesidrevisionsrevision_idevidencelink_idimpact) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `listBusinessProfileDocuments` | [GET `/v1/business-profiles/{id}/documents`](business-profiles.md#get-v1business-profilesiddocuments) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `uploadBusinessProfileDocument` | [POST `/v1/business-profiles/{id}/documents`](business-profiles.md#post-v1business-profilesiddocuments) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `previewBusinessProfileDocument` | [GET `/v1/business-profiles/{id}/documents/{document_id}/preview`](business-profiles.md#get-v1business-profilesiddocumentsdocument_idpreview) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `listBusinessSignatories` | [GET `/v1/business-profiles/{id}/signatories`](business-profiles.md#get-v1business-profilesidsignatories) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `createBusinessSignatory` | [POST `/v1/business-profiles/{id}/signatories`](business-profiles.md#post-v1business-profilesidsignatories) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `getBusinessSignatory` | [GET `/v1/business-profiles/{id}/signatories/{signatory_id}`](business-profiles.md#get-v1business-profilesidsignatoriessignatory_id) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `listBusinessAuthorityRevisions` | [GET `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions`](business-profiles.md#get-v1business-profilesidsignatoriessignatory_idrevisions) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `createBusinessAuthorityRevision` | [POST `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions`](business-profiles.md#post-v1business-profilesidsignatoriessignatory_idrevisions) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `getBusinessAuthorityRevision` | [GET `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions/{revision_id}`](business-profiles.md#get-v1business-profilesidsignatoriessignatory_idrevisionsrevision_id) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `updateBusinessAuthorityDraft` | [PATCH `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions/{revision_id}`](business-profiles.md#patch-v1business-profilesidsignatoriessignatory_idrevisionsrevision_id) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `submitBusinessAuthorityRevision` | [POST `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions/{revision_id}/submit`](business-profiles.md#post-v1business-profilesidsignatoriessignatory_idrevisionsrevision_idsubmit) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `revokeBusinessAuthorityRevision` | [POST `/v1/business-profiles/{id}/signatories/{signatory_id}/revisions/{revision_id}/revoke`](business-profiles.md#post-v1business-profilesidsignatoriessignatory_idrevisionsrevision_idrevoke) | Business profiles | no | probe 400 | No scenario written for this operation. |
 | _none_ | [GET `/metrics`](health.md#get-metrics) | Health | no | probe 404 | Served only on the optional dedicated metrics listener (a separate port), which the docs stack does not enable. On the API port the path answers 404. |
 | _none_ | [POST `/v1/wallet/topups/manual`](wallet.md#post-v1wallettopupsmanual) | Wallet and billing | error path only | 422 | Live environment only. The docs stack has no live workspace (going live needs a verified email, which needs email delivery, disabled here), so only the sandbox refusal is shown. |
 | _none_ | [GET `/v1/wallet/auto-topup`](wallet.md#get-v1walletauto-topup) | Wallet and billing | yes | 200 |  |
@@ -96,10 +99,10 @@ The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.
 | `markNotificationRead` | [POST `/v1/notifications/{id}/read`](notifications.md#post-v1notificationsidread) | Notifications | yes | 200 |  |
 | `listMyNotificationPreferences` | [GET `/v1/me/notifications`](notifications.md#get-v1menotifications) | Notifications | yes | 200 |  |
 | `putMyNotificationPreference` | [PUT `/v1/me/notifications`](notifications.md#put-v1menotifications) | Notifications | yes | 200 |  |
-| `getMyQuietHours` | [GET `/v1/me/quiet-hours`](authentication.md#get-v1mequiet-hours) | Authentication | no |  | not attempted |
-| `putMyQuietHours` | [PUT `/v1/me/quiet-hours`](authentication.md#put-v1mequiet-hours) | Authentication | no |  | not attempted |
-| `putWorkspaceSpendCapReminders` | [PUT `/v1/workspace/spend-cap-reminders`](workspaces.md#put-v1workspacespend-cap-reminders) | Workspaces and settings | no |  | not attempted |
-| `getWebhookStats` | [GET `/v1/webhooks/stats`](webhooks.md#get-v1webhooksstats) | Webhooks | no |  | not attempted |
+| `getMyQuietHours` | [GET `/v1/me/quiet-hours`](authentication.md#get-v1mequiet-hours) | Authentication | no | probe 200 | No scenario written for this operation. |
+| `putMyQuietHours` | [PUT `/v1/me/quiet-hours`](authentication.md#put-v1mequiet-hours) | Authentication | no | probe 400 | No scenario written for this operation. |
+| `putWorkspaceSpendCapReminders` | [PUT `/v1/workspace/spend-cap-reminders`](workspaces.md#put-v1workspacespend-cap-reminders) | Workspaces and settings | no | probe 400 | No scenario written for this operation. |
+| `getWebhookStats` | [GET `/v1/webhooks/stats`](webhooks.md#get-v1webhooksstats) | Webhooks | no | probe 200 | No scenario written for this operation. |
 | `getWorkspace` | [GET `/v1/workspace`](workspaces.md#get-v1workspace) | Workspaces and settings | yes | 200, 401 |  |
 | `updateWorkspace` | [PUT `/v1/workspace`](workspaces.md#put-v1workspace) | Workspaces and settings | yes | 200 |  |
 | `getContactCollection` | [GET `/v1/contacts`](contacts.md#get-v1contacts) | Contacts and groups | yes | 200 |  |
@@ -112,8 +115,8 @@ The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.
 | `getContactGroupDetail` | [GET `/v1/contact-groups/{id}`](contacts.md#get-v1contact-groupsid) | Contacts and groups | yes | 200 |  |
 | `patchContactGroupDetail` | [PATCH `/v1/contact-groups/{id}`](contacts.md#patch-v1contact-groupsid) | Contacts and groups | yes | 200 |  |
 | `deleteContactGroupDetail` | [DELETE `/v1/contact-groups/{id}`](contacts.md#delete-v1contact-groupsid) | Contacts and groups | yes | 204 |  |
-| `importContacts` | [POST `/v1/contacts/import`](contacts.md#post-v1contactsimport) | Contacts and groups | no |  | not attempted |
-| `listContactGroupSends` | [GET `/v1/contact-groups/{id}/sends`](contacts.md#get-v1contact-groupsidsends) | Contacts and groups | no |  | not attempted |
+| `importContacts` | [POST `/v1/contacts/import`](contacts.md#post-v1contactsimport) | Contacts and groups | no | probe 400 | No scenario written for this operation. |
+| `listContactGroupSends` | [GET `/v1/contact-groups/{id}/sends`](contacts.md#get-v1contact-groupsidsends) | Contacts and groups | no | probe 404 | No scenario written for this operation. |
 | `postContactGroupSend` | [POST `/v1/contact-groups/{id}/send`](contacts.md#post-v1contact-groupsidsend) | Contacts and groups | yes | 200 | The group send is accepted as a batch, but every recipient is refused at admission because sandbox sending needs a verified email (email delivery is disabled on the docs stack), so the batch is `failed` with all rows invalid. |
 | `listTemplates` | [GET `/v1/templates`](templates.md#get-v1templates) | Templates | yes | 200 |  |
 | `createTemplate` | [POST `/v1/templates`](templates.md#post-v1templates) | Templates | yes | 201, 409 |  |
@@ -128,8 +131,8 @@ The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.
 | `putSettingsSpendCap` | [PUT `/v1/settings/spend-cap`](workspaces.md#put-v1settingsspend-cap) | Workspaces and settings | yes | 200 |  |
 | `getWorkspaceSpendCap` | [GET `/v1/workspace/spend-cap`](workspaces.md#get-v1workspacespend-cap) | Workspaces and settings | yes | 200 |  |
 | `putWorkspaceSpendCap` | [PUT `/v1/workspace/spend-cap`](workspaces.md#put-v1workspacespend-cap) | Workspaces and settings | yes | 200 |  |
-| `sendOnboardingPhoneCode` | [POST `/v1/onboarding/phone/send`](onboarding.md#post-v1onboardingphonesend) | Onboarding | error path only | 503 | Phone codes are sent by SMS through the verification provider, which is unavailable on the docs stack, so the handler answers 503. |
-| `verifyOnboardingPhoneCode` | [POST `/v1/onboarding/phone/verify`](onboarding.md#post-v1onboardingphoneverify) | Onboarding | error path only | 422 | No challenge can be issued locally (see phone/send), so only an unknown challenge is shown. |
+| `sendOnboardingPhoneCode` | [POST `/v1/onboarding/phone/send`](onboarding.md#post-v1onboardingphonesend) | Onboarding | error path only | 404 | Phone verification is disabled in this sandbox. |
+| `verifyOnboardingPhoneCode` | [POST `/v1/onboarding/phone/verify`](onboarding.md#post-v1onboardingphoneverify) | Onboarding | error path only | 404 | The phone verification feature is disabled. |
 | `listPaymentMethods` | [GET `/v1/payment-methods`](wallet.md#get-v1payment-methods) | Wallet and billing | yes | 200 |  |
 | `removePaymentMethod` | [DELETE `/v1/payment-methods/{id}`](wallet.md#delete-v1payment-methodsid) | Wallet and billing | error path only | 422 | Saved cards exist only in the live environment after a Paystack payment, which the docs stack cannot make, so only the sandbox refusal is shown. |
 | `checkSenderIdAvailability` | [GET `/v1/sender-ids/check`](sender-ids.md#get-v1sender-idscheck) | Sender IDs | yes | 200 |  |
@@ -138,15 +141,15 @@ The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.
 | `getSenderIdDraft` | [GET `/v1/sender-id-drafts/{id}`](sender-ids.md#get-v1sender-id-draftsid) | Sender IDs | yes | 200 |  |
 | `updateSenderIdDraft` | [PATCH `/v1/sender-id-drafts/{id}`](sender-ids.md#patch-v1sender-id-draftsid) | Sender IDs | yes | 200 |  |
 | `deleteSenderIdDraft` | [DELETE `/v1/sender-id-drafts/{id}`](sender-ids.md#delete-v1sender-id-draftsid) | Sender IDs | yes | 204 |  |
-| `getSenderBusinessApplication` | [GET `/v1/sender-id-drafts/{id}/business-application`](business-profiles.md#get-v1sender-id-draftsidbusiness-application) | Business profiles | no |  | not attempted |
-| `saveSenderBusinessApplication` | [PUT `/v1/sender-id-drafts/{id}/business-application`](business-profiles.md#put-v1sender-id-draftsidbusiness-application) | Business profiles | no |  | not attempted |
-| `getSenderBusinessApplicationRequirements` | [GET `/v1/sender-id-drafts/{id}/business-application/requirements`](business-profiles.md#get-v1sender-id-draftsidbusiness-applicationrequirements) | Business profiles | no |  | not attempted |
-| `quoteSenderBusinessApplicationRegistration` | [GET `/v1/sender-id-drafts/{id}/business-application/quote`](business-profiles.md#get-v1sender-id-draftsidbusiness-applicationquote) | Business profiles | no |  | not attempted |
-| `submitSenderBusinessApplication` | [POST `/v1/sender-id-drafts/{id}/business-application/submit`](business-profiles.md#post-v1sender-id-draftsidbusiness-applicationsubmit) | Business profiles | no |  | not attempted |
-| `acceptSenderBusinessApplicationRegistration` | [POST `/v1/sender-id-drafts/{id}/business-application/register`](business-profiles.md#post-v1sender-id-draftsidbusiness-applicationregister) | Business profiles | no |  | not attempted |
-| `quoteSenderIdRegistration` | [GET `/v1/sender-ids/quote`](sender-ids.md#get-v1sender-idsquote) | Sender IDs | yes | 200 |  |
+| `getSenderBusinessApplication` | [GET `/v1/sender-id-drafts/{id}/business-application`](business-profiles.md#get-v1sender-id-draftsidbusiness-application) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `saveSenderBusinessApplication` | [PUT `/v1/sender-id-drafts/{id}/business-application`](business-profiles.md#put-v1sender-id-draftsidbusiness-application) | Business profiles | no | probe 400 | No scenario written for this operation. |
+| `getSenderBusinessApplicationRequirements` | [GET `/v1/sender-id-drafts/{id}/business-application/requirements`](business-profiles.md#get-v1sender-id-draftsidbusiness-applicationrequirements) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `quoteSenderBusinessApplicationRegistration` | [GET `/v1/sender-id-drafts/{id}/business-application/quote`](business-profiles.md#get-v1sender-id-draftsidbusiness-applicationquote) | Business profiles | no | probe 404 | No scenario written for this operation. |
+| `submitSenderBusinessApplication` | [POST `/v1/sender-id-drafts/{id}/business-application/submit`](business-profiles.md#post-v1sender-id-draftsidbusiness-applicationsubmit) | Business profiles | no | probe 403 | No scenario written for this operation. |
+| `acceptSenderBusinessApplicationRegistration` | [POST `/v1/sender-id-drafts/{id}/business-application/register`](business-profiles.md#post-v1sender-id-draftsidbusiness-applicationregister) | Business profiles | no | probe 403 | No scenario written for this operation. |
+| `quoteSenderIdRegistration` | [GET `/v1/sender-ids/quote`](sender-ids.md#get-v1sender-idsquote) | Sender IDs | error path only | 422 | The selected country has no enabled registration option in this sandbox. |
 | `listSenderIds` | [GET `/v1/sender-ids`](sender-ids.md#get-v1sender-ids) | Sender IDs | yes | 200 |  |
-| _none_ | [POST `/v1/sender-ids`](sender-ids.md#post-v1sender-ids) | Sender IDs | yes | 201, 422 |  |
+| _none_ | [POST `/v1/sender-ids`](sender-ids.md#post-v1sender-ids) | Sender IDs | error path only | 409 | New registrations require a business application. Uploaded files alone cannot register a custom sender. |
 | `listKeyScopes` | [GET `/v1/keys/scopes`](api-keys.md#get-v1keysscopes) | API keys | yes | 200 |  |
 | `listKeys` | [GET `/v1/keys`](api-keys.md#get-v1keys) | API keys | yes | 200 |  |
 | `createAPIKey` | [POST `/v1/keys`](api-keys.md#post-v1keys) | API keys | yes | 201 |  |
@@ -161,8 +164,8 @@ The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.
 | `acceptLegalDocument` | [POST `/v1/legal/accept`](legal.md#post-v1legalaccept) | Legal | yes | 200 |  |
 | `listLegalAcceptances` | [GET `/v1/legal/acceptances`](legal.md#get-v1legalacceptances) | Legal | yes | 200 |  |
 | `ingestProviderReceipt` | [POST `/callbacks/providers/{provider_id}/dlr`](provider-callbacks.md#post-callbacksprovidersprovider_iddlr) | Provider callbacks | error path only | 401 | Only an upstream provider holding that provider's receipt credential can post receipts; without one the endpoint answers 401. |
-| `notifyTextSMSReceiptByQuery` | [GET `/callbacks/providers/{provider_id}/textsms/{token}`](provider-callbacks.md#get-callbacksprovidersprovider_idtextsmstoken) | Provider callbacks | no |  | not attempted |
-| `notifyTextSMSReceiptByBody` | [POST `/callbacks/providers/{provider_id}/textsms/{token}`](provider-callbacks.md#post-callbacksprovidersprovider_idtextsmstoken) | Provider callbacks | no |  | not attempted |
+| `notifyTextSMSReceiptByQuery` | [GET `/callbacks/providers/{provider_id}/textsms/{token}`](provider-callbacks.md#get-callbacksprovidersprovider_idtextsmstoken) | Provider callbacks | no | probe 401 | No scenario written for this operation. |
+| `notifyTextSMSReceiptByBody` | [POST `/callbacks/providers/{provider_id}/textsms/{token}`](provider-callbacks.md#post-callbacksprovidersprovider_idtextsmstoken) | Provider callbacks | no | probe 401 | No scenario written for this operation. |
 | _none_ | [POST `/v1/auth/login/code`](authentication.md#post-v1authlogincode) | Authentication | error path only | 503 | Email login codes are delivered by email, which is disabled on the docs stack, so the request is refused with 503 instead of 202. |
 | _none_ | [POST `/v1/auth/login/code/verify`](authentication.md#post-v1authlogincodeverify) | Authentication | error path only | 401 | No code can be received without email delivery, so only a rejected code is shown. |
 | `sendVerificationEmail` | [POST `/v1/auth/email/send`](authentication.md#post-v1authemailsend) | Authentication | error path only | 503 | Email delivery is disabled on the docs stack, so the handler refuses with 503 instead of 202. |
@@ -174,7 +177,7 @@ The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.
 | `listCountries` | [GET `/v1/countries`](catalogue.md#get-v1countries) | Catalogue | yes | 200 |  |
 | `listCountryCarriers` | [GET `/v1/countries/{iso2}/carriers`](catalogue.md#get-v1countriesiso2carriers) | Catalogue | yes | 200 |  |
 | `listCountryRoutes` | [GET `/v1/countries/{iso2}/routes`](catalogue.md#get-v1countriesiso2routes) | Catalogue | yes | 200 |  |
-| `quoteMessage` | [POST `/v1/messages/quote`](messages.md#post-v1messagesquote) | Messages | no |  | not attempted |
+| `quoteMessage` | [POST `/v1/messages/quote`](messages.md#post-v1messagesquote) | Messages | no | probe 400 | No scenario written for this operation. |
 | `listMessages` | [GET `/v1/messages`](messages.md#get-v1messages) | Messages | yes | 200 |  |
 | `createMessage` | [POST `/v1/messages`](messages.md#post-v1messages) | Messages | error path only | 403, 400 | Sandbox sending requires a verified email address. The docs stack has email delivery disabled, so no account can verify its email and every send is refused with this 403; the success shape is in the Responses table. |
 | `getMessage` | [GET `/v1/messages/{id}`](messages.md#get-v1messagesid) | Messages | error path only | 404 | No message can be created locally (see POST /v1/messages), so only the not-found answer is shown. |
@@ -213,7 +216,7 @@ The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.
 | `replayWebhookDelivery` | [POST `/v1/webhooks/{id}/deliveries/{delivery_id}`](webhooks.md#post-v1webhooksiddeliveriesdelivery_id) | Webhooks | error path only | 409 | Alias of the /replay route; same limitation. |
 | `signup` | [POST `/v1/auth/signup`](authentication.md#post-v1authsignup) | Authentication | yes | 201, 400 |  |
 | `login` | [POST `/v1/auth/login`](authentication.md#post-v1authlogin) | Authentication | yes | 201, 202 |  |
-| `previewWorkspaceInvitation` | [GET `/v1/auth/invitations/{token}`](authentication.md#get-v1authinvitationstoken) | Authentication | no |  | not attempted |
+| `previewWorkspaceInvitation` | [GET `/v1/auth/invitations/{token}`](authentication.md#get-v1authinvitationstoken) | Authentication | no | probe 404 | No scenario written for this operation. |
 | `completeTwoFactorLogin` | [POST `/v1/auth/login/2fa`](authentication.md#post-v1authlogin2fa) | Authentication | yes | 201 |  |
 | `logout` | [POST `/v1/auth/logout`](authentication.md#post-v1authlogout) | Authentication | yes | 204 |  |
 | `listSessions` | [GET `/v1/auth/sessions`](authentication.md#get-v1authsessions) | Authentication | yes | 200 |  |
@@ -229,9 +232,9 @@ The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.
 | `getWalletBalances` | [GET `/v1/wallet`](wallet.md#get-v1wallet) | Wallet and billing | yes | 200 |  |
 | `getWalletLedger` | [GET `/v1/wallet/ledger`](wallet.md#get-v1walletledger) | Wallet and billing | yes | 200 |  |
 | `addSandboxWalletCredit` | [POST `/v1/wallet/sandbox-credits`](wallet.md#post-v1walletsandbox-credits) | Wallet and billing | yes | 201 |  |
-| `listCustomerWalletTopups` | [GET `/v1/wallet/topups`](wallet.md#get-v1wallettopups) | Wallet and billing | no |  | not attempted |
+| `listCustomerWalletTopups` | [GET `/v1/wallet/topups`](wallet.md#get-v1wallettopups) | Wallet and billing | no | probe 200 | No scenario written for this operation. |
 | `initializeWalletTopup` | [POST `/v1/wallet/topups`](wallet.md#post-v1wallettopups) | Wallet and billing | error path only | 422 | Top-ups go through Paystack in the live environment. Payments are disabled on the docs stack and the workspace is sandbox-only, so only the refusal is shown. |
-| `getCustomerWalletTopupStatus` | [GET `/v1/wallet/topups/status`](wallet.md#get-v1wallettopupsstatus) | Wallet and billing | no |  | not attempted |
+| `getCustomerWalletTopupStatus` | [GET `/v1/wallet/topups/status`](wallet.md#get-v1wallettopupsstatus) | Wallet and billing | no | probe 200 | No scenario written for this operation. |
 | `listCustomerWorkspaces` | [GET `/v1/workspaces`](workspaces.md#get-v1workspaces) | Workspaces and settings | yes | 200 |  |
 | `createCustomerWorkspace` | [POST `/v1/workspaces`](workspaces.md#post-v1workspaces) | Workspaces and settings | yes | 201 |  |
 | _none_ | [GET `/v1/members`](members.md#get-v1members) | Members and invitations | yes | 200 |  |
@@ -249,9 +252,9 @@ The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.
 | _none_ | [POST `/v1/account/export`](account.md#post-v1accountexport) | Account | yes | 202 |  |
 | _none_ | [POST `/v1/account/delete`](account.md#post-v1accountdelete) | Account | yes | 202 |  |
 | _none_ | [POST `/v1/account/delete/cancel`](account.md#post-v1accountdeletecancel) | Account | yes | 200 |  |
-| _none_ | [GET `/v1/sender-ids/{id}`](sender-ids.md#get-v1sender-idsid) | Sender IDs | yes | 200 |  |
-| _none_ | [PATCH `/v1/sender-ids/{id}`](sender-ids.md#patch-v1sender-idsid) | Sender IDs | error path only | 409, 422 | Only a sender whose request or a registration was rejected can be amended. Rejecting one needs an operator with a fresh admin TOTP, which the docs stack's operator account does not have, so the sender is still `pending_admin` and the amendment is refused. |
-| _none_ | [DELETE `/v1/sender-ids/{id}`](sender-ids.md#delete-v1sender-idsid) | Sender IDs | yes | 204 |  |
+| _none_ | [GET `/v1/sender-ids/{id}`](sender-ids.md#get-v1sender-idsid) | Sender IDs | yes | 200, 404 |  |
+| _none_ | [PATCH `/v1/sender-ids/{id}`](sender-ids.md#patch-v1sender-idsid) | Sender IDs | error path only | 403 | Amendments require a verified business. |
+| _none_ | [DELETE `/v1/sender-ids/{id}`](sender-ids.md#delete-v1sender-idsid) | Sender IDs | error path only | 404 |  |
 | `replayWebhookDeliveryCanonical` | [POST `/v1/webhooks/{id}/deliveries/{delivery_id}/replay`](webhooks.md#post-v1webhooksiddeliveriesdelivery_idreplay) | Webhooks | error path only | 409 | Only terminal deliveries can be replayed. Webhook delivery is disabled on the docs stack, so the test delivery stays `pending` and the replay is refused with 409. |
 | _none_ | [POST `/v1/compliance/suppressions/import`](compliance.md#post-v1compliancesuppressionsimport) | Compliance | yes | 201 |  |
 | _none_ | [DELETE `/v1/compliance/suppressions/{id}`](compliance.md#delete-v1compliancesuppressionsid) | Compliance | yes | 204 |  |
@@ -269,48 +272,48 @@ The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.
 | `regenerateRecoveryCodes` | [POST `/v1/auth/2fa/recovery-codes`](authentication.md#post-v1auth2farecovery-codes) | Authentication | yes | 200 |  |
 | `listCustomerInvoices` | [GET `/v1/invoices`](wallet.md#get-v1invoices) | Wallet and billing | yes | 200 |  |
 | `getCustomerInvoice` | [GET `/v1/invoices/{id}`](wallet.md#get-v1invoicesid) | Wallet and billing | error path only | 404 | Invoices are issued for live spend only, so none exist locally and an unknown ID is used. |
-| `paySenderRegistrationInvoice` | [POST `/v1/invoices/{id}/pay`](wallet.md#post-v1invoicesidpay) | Wallet and billing | no |  | not attempted |
-| `sendSenderRegistrationInvoice` | [POST `/v1/invoices/{id}/send`](wallet.md#post-v1invoicesidsend) | Wallet and billing | no |  | not attempted |
-| `voidSenderRegistrationInvoice` | [POST `/v1/invoices/{id}/void`](wallet.md#post-v1invoicesidvoid) | Wallet and billing | no |  | not attempted |
-| `downloadSenderRegistrationInvoicePDF` | [GET `/v1/invoices/{id}/pdf`](wallet.md#get-v1invoicesidpdf) | Wallet and billing | no |  | not attempted |
+| `paySenderRegistrationInvoice` | [POST `/v1/invoices/{id}/pay`](wallet.md#post-v1invoicesidpay) | Wallet and billing | no | probe 409 | No scenario written for this operation. |
+| `sendSenderRegistrationInvoice` | [POST `/v1/invoices/{id}/send`](wallet.md#post-v1invoicesidsend) | Wallet and billing | no | probe 409 | No scenario written for this operation. |
+| `voidSenderRegistrationInvoice` | [POST `/v1/invoices/{id}/void`](wallet.md#post-v1invoicesidvoid) | Wallet and billing | no | probe 409 | No scenario written for this operation. |
+| `downloadSenderRegistrationInvoicePDF` | [GET `/v1/invoices/{id}/pdf`](wallet.md#get-v1invoicesidpdf) | Wallet and billing | no | probe 404 | No scenario written for this operation. |
 | `startRecoveryEnrollment` | [POST `/v1/auth/2fa/recovery-enrollment`](authentication.md#post-v1auth2farecovery-enrollment) | Authentication | yes | 200 |  |
 | `confirmRecoveryEnrollment` | [POST `/v1/auth/2fa/recovery-enrollment/confirm`](authentication.md#post-v1auth2farecovery-enrollmentconfirm) | Authentication | yes | 200 |  |
 | `getCurrentSessionIdentity` | [GET `/v1/me`](authentication.md#get-v1me) | Authentication | yes | 200 |  |
-| `updateCurrentSessionIdentity` | [PATCH `/v1/me`](authentication.md#patch-v1me) | Authentication | no |  | not attempted |
+| `updateCurrentSessionIdentity` | [PATCH `/v1/me`](authentication.md#patch-v1me) | Authentication | no | probe 400 | No scenario written for this operation. |
 | `getOnboardingState` | [GET `/v1/onboarding`](onboarding.md#get-v1onboarding) | Onboarding | yes | 200 |  |
-| `requestLiveSending` | [POST `/v1/onboarding/request-live`](onboarding.md#post-v1onboardingrequest-live) | Onboarding | error path only | 422 | Going live needs every onboarding step, including a verified email, which cannot be completed without email delivery. |
-| `getDeveloperLive` | [GET `/v1/onboarding/developer-live`](onboarding.md#get-v1onboardingdeveloper-live) | Onboarding | no |  | not attempted |
-| `enableDeveloperLive` | [POST `/v1/onboarding/developer-live`](onboarding.md#post-v1onboardingdeveloper-live) | Onboarding | no |  | not attempted |
-| `listSocialProviders` | [GET `/v1/auth/social/providers`](authentication.md#get-v1authsocialproviders) | Authentication | no |  | not attempted |
-| `startSocialSignIn` | [POST `/v1/auth/social/{provider}/start`](authentication.md#post-v1authsocialproviderstart) | Authentication | no |  | not attempted |
-| `redeemSocialCallback` | [POST `/v1/auth/social/{provider}/callback`](authentication.md#post-v1authsocialprovidercallback) | Authentication | no |  | not attempted |
-| `completeSocialSignup` | [POST `/v1/auth/social/signup/complete`](authentication.md#post-v1authsocialsignupcomplete) | Authentication | no |  | not attempted |
-| `confirmSocialLink` | [POST `/v1/auth/social/link/confirm`](authentication.md#post-v1authsociallinkconfirm) | Authentication | no |  | not attempted |
-| `cancelSocialLink` | [POST `/v1/auth/social/link/cancel`](authentication.md#post-v1authsociallinkcancel) | Authentication | no |  | not attempted |
-| `listSenderDocuments` | [GET `/v1/sender-documents`](business-profiles.md#get-v1sender-documents) | Business profiles | no |  | not attempted |
-| `uploadSenderDocument` | [POST `/v1/sender-documents`](business-profiles.md#post-v1sender-documents) | Business profiles | no |  | not attempted |
+| `requestLiveSending` | [POST `/v1/onboarding/request-live`](onboarding.md#post-v1onboardingrequest-live) | Onboarding | error path only | 422 | Submit identity and project details in the live application. |
+| `getDeveloperLive` | [GET `/v1/onboarding/developer-live`](onboarding.md#get-v1onboardingdeveloper-live) | Onboarding | no | probe 200 | No scenario written for this operation. |
+| `enableDeveloperLive` | [POST `/v1/onboarding/developer-live`](onboarding.md#post-v1onboardingdeveloper-live) | Onboarding | no | probe 422 | No scenario written for this operation. |
+| `listSocialProviders` | [GET `/v1/auth/social/providers`](authentication.md#get-v1authsocialproviders) | Authentication | no | probe 200 | No scenario written for this operation. |
+| `startSocialSignIn` | [POST `/v1/auth/social/{provider}/start`](authentication.md#post-v1authsocialproviderstart) | Authentication | no | probe 404 | No scenario written for this operation. |
+| `redeemSocialCallback` | [POST `/v1/auth/social/{provider}/callback`](authentication.md#post-v1authsocialprovidercallback) | Authentication | no | probe 404 | No scenario written for this operation. |
+| `completeSocialSignup` | [POST `/v1/auth/social/signup/complete`](authentication.md#post-v1authsocialsignupcomplete) | Authentication | no | probe 400 | No scenario written for this operation. |
+| `confirmSocialLink` | [POST `/v1/auth/social/link/confirm`](authentication.md#post-v1authsociallinkconfirm) | Authentication | no | probe 400 | No scenario written for this operation. |
+| `cancelSocialLink` | [POST `/v1/auth/social/link/cancel`](authentication.md#post-v1authsociallinkcancel) | Authentication | no | probe 400 | No scenario written for this operation. |
+| `listSenderDocuments` | [GET `/v1/sender-documents`](business-profiles.md#get-v1sender-documents) | Business profiles | no | probe 200 | No scenario written for this operation. |
+| `uploadSenderDocument` | [POST `/v1/sender-documents`](business-profiles.md#post-v1sender-documents) | Business profiles | no | probe 400 | No scenario written for this operation. |
 | _none_ | [POST `/v1/auth/cookie/exchange`](authentication.md#post-v1authcookieexchange) | Authentication | error path only | 404 | Cookie mode is off on the docs stack (it also requires HTTPS and an allowed Origin), and when it is off the route is not mounted, so it answers 404. |
 | _none_ | [POST `/v1/realtime/tickets`](realtime.md#post-v1realtimetickets) | Realtime | error path only | 403 | Tickets are issued only over HTTPS from an allowed Origin; the docs stack serves plain HTTP, so the request is refused. |
-| `quoteLookup` | [GET `/v1/lookup/quote`](lookup.md#get-v1lookupquote) | Number lookup | no |  | not attempted |
-| `listLookups` | [GET `/v1/lookup`](lookup.md#get-v1lookup) | Number lookup | no |  | not attempted |
+| `quoteLookup` | [GET `/v1/lookup/quote`](lookup.md#get-v1lookupquote) | Number lookup | no | probe 400 | No scenario written for this operation. |
+| `listLookups` | [GET `/v1/lookup`](lookup.md#get-v1lookup) | Number lookup | no | probe 200 | No scenario written for this operation. |
 | `requestLookup` | [POST `/v1/lookup`](lookup.md#post-v1lookup) | Number lookup | yes | 200 |  |
 | `getLookup` | [GET `/v1/lookup/{id}`](lookup.md#get-v1lookupid) | Number lookup | yes | 200 |  |
 | _none_ | [GET `/v1/onboarding/documents/{id}/download`](onboarding.md#get-v1onboardingdocumentsiddownload) | Onboarding | error path only | 404 | Only documents whose malware scan is `clean` can be downloaded. File scanning is disabled on the docs stack, so uploads stay `pending` and the download answers 404. |
-| `getOAuthAuthorizationServerMetadata` | [GET `/.well-known/oauth-authorization-server`](mcp.md#get-well-knownoauth-authorization-server) | MCP and OAuth | no |  | not attempted |
-| `getMcpProtectedResourceMetadata` | [GET `/.well-known/oauth-protected-resource/mcp`](mcp.md#get-well-knownoauth-protected-resourcemcp) | MCP and OAuth | no |  | not attempted |
-| `getProtectedResourceMetadata` | [GET `/.well-known/oauth-protected-resource`](mcp.md#get-well-knownoauth-protected-resource) | MCP and OAuth | no |  | not attempted |
-| `registerOAuthClient` | [POST `/oauth/register`](mcp.md#post-oauthregister) | MCP and OAuth | no |  | not attempted |
-| `authorizeOAuth` | [GET `/oauth/authorize`](mcp.md#get-oauthauthorize) | MCP and OAuth | no |  | not attempted |
-| `exchangeOAuthToken` | [POST `/oauth/token`](mcp.md#post-oauthtoken) | MCP and OAuth | no |  | not attempted |
-| `revokeOAuthToken` | [POST `/oauth/revoke`](mcp.md#post-oauthrevoke) | MCP and OAuth | no |  | not attempted |
-| `mcpStreamableHttp` | [POST `/mcp`](mcp.md#post-mcp) | MCP and OAuth | no |  | not attempted |
-| `getOAuthConsent` | [GET `/v1/oauth/consent/{handle}`](mcp.md#get-v1oauthconsenthandle) | MCP and OAuth | no |  | not attempted |
-| `approveOAuthConsent` | [POST `/v1/oauth/consent/{handle}/approve`](mcp.md#post-v1oauthconsenthandleapprove) | MCP and OAuth | no |  | not attempted |
-| `denyOAuthConsent` | [POST `/v1/oauth/consent/{handle}/deny`](mcp.md#post-v1oauthconsenthandledeny) | MCP and OAuth | no |  | not attempted |
-| `listOAuthGrants` | [GET `/v1/oauth/grants`](mcp.md#get-v1oauthgrants) | MCP and OAuth | no |  | not attempted |
-| `getOAuthGrantSummary` | [GET `/v1/oauth/grants/summary`](mcp.md#get-v1oauthgrantssummary) | MCP and OAuth | no |  | not attempted |
-| `updateOAuthGrantLimits` | [PATCH `/v1/oauth/grants/{id}`](mcp.md#patch-v1oauthgrantsid) | MCP and OAuth | no |  | not attempted |
-| `revokeOAuthGrant` | [DELETE `/v1/oauth/grants/{id}`](mcp.md#delete-v1oauthgrantsid) | MCP and OAuth | no |  | not attempted |
-| `listOAuthGrantActivity` | [GET `/v1/oauth/grants/{id}/activity`](mcp.md#get-v1oauthgrantsidactivity) | MCP and OAuth | no |  | not attempted |
+| `getOAuthAuthorizationServerMetadata` | [GET `/.well-known/oauth-authorization-server`](mcp.md#get-well-knownoauth-authorization-server) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `getMcpProtectedResourceMetadata` | [GET `/.well-known/oauth-protected-resource/mcp`](mcp.md#get-well-knownoauth-protected-resourcemcp) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `getProtectedResourceMetadata` | [GET `/.well-known/oauth-protected-resource`](mcp.md#get-well-knownoauth-protected-resource) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `registerOAuthClient` | [POST `/oauth/register`](mcp.md#post-oauthregister) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `authorizeOAuth` | [GET `/oauth/authorize`](mcp.md#get-oauthauthorize) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `exchangeOAuthToken` | [POST `/oauth/token`](mcp.md#post-oauthtoken) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `revokeOAuthToken` | [POST `/oauth/revoke`](mcp.md#post-oauthrevoke) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `mcpStreamableHttp` | [POST `/mcp`](mcp.md#post-mcp) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `getOAuthConsent` | [GET `/v1/oauth/consent/{handle}`](mcp.md#get-v1oauthconsenthandle) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `approveOAuthConsent` | [POST `/v1/oauth/consent/{handle}/approve`](mcp.md#post-v1oauthconsenthandleapprove) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `denyOAuthConsent` | [POST `/v1/oauth/consent/{handle}/deny`](mcp.md#post-v1oauthconsenthandledeny) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `listOAuthGrants` | [GET `/v1/oauth/grants`](mcp.md#get-v1oauthgrants) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `getOAuthGrantSummary` | [GET `/v1/oauth/grants/summary`](mcp.md#get-v1oauthgrantssummary) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `updateOAuthGrantLimits` | [PATCH `/v1/oauth/grants/{id}`](mcp.md#patch-v1oauthgrantsid) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `revokeOAuthGrant` | [DELETE `/v1/oauth/grants/{id}`](mcp.md#delete-v1oauthgrantsid) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
+| `listOAuthGrantActivity` | [GET `/v1/oauth/grants/{id}/activity`](mcp.md#get-v1oauthgrantsidactivity) | MCP and OAuth | no | probe 404 | No scenario written for this operation. |
 
 When "Exercised live" is `no`, "Result status" shows what an authenticated probe of the route returned, which at least proves the route is mounted.

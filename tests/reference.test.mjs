@@ -84,8 +84,11 @@ test('key examples show the documented shapes', () => {
   assert.equal(first('GET /v1/batches/{id}/validation').body.invalid, 1);
   assert.equal(first('POST /v1/webhooks').status, 201);
   assert.match(first('POST /v1/webhooks').body.secret, /^whsec_/);
-  assert.equal(first('POST /v1/sender-ids').status, 201);
-  assert.equal(first('POST /v1/sender-ids').body.status, 'pending_admin');
+  assert.equal(first('POST /v1/sender-ids').status, 409);
+  assert.equal(first('POST /v1/sender-ids').body.detail, 'new sender registrations require a business application');
+  assert.equal(first('PATCH /v1/sender-ids/{id}').body.code, 'business_required');
+  assert.equal(first('POST /v1/onboarding/phone/send').body.code, 'feature_disabled');
+  assert.ok(first('POST /v1/sender-id-drafts').body.id);
   assert.equal(first('POST /v1/lookup').body.cached, false);
   assert.equal(first('POST /v1/lookup').body.fresh, true);
   assert.equal('source' in first('POST /v1/lookup').body, false);

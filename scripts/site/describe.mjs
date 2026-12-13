@@ -8,6 +8,7 @@ export const MAX = 160;
 
 /** Hand-written descriptions for pages whose opening sentences do not fit. */
 export const OVERRIDES = {
+  'reference/api/sender-ids.md': 'Check sender ID availability and market fees, save a draft and apply for a custom sender with a verified business and supporting documents.',
   'reference/api/lookup.md': 'Read nullable network and validity evidence, saved-result date and freshness, then check your workspace price before creating a number check.',
   'reference/api/legal.md': 'Read the current OpenSMS legal documents (terms, privacy policy and DPA), accept a version and list the recorded acceptances. Session tokens only.',
   'reference/api/notifications.md': 'The signed-in user\'s notification inbox and preferences: list notifications, mark them read, and read or update preferences. Session tokens only.',

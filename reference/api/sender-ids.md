@@ -2,7 +2,7 @@
 
 # Sender IDs
 
-Check, quote, draft, register and manage alphanumeric and numeric sender IDs. For developers automating sender ID registration.
+Check, quote, draft, register and manage alphanumeric and numeric sender IDs. A custom sender requires a verified business name, company, trademark or equivalent business evidence. An approved personal identity can support workspace approval but cannot authorize a branded sender. Submit a business application for a new registration.
 
 For sender evidence and supporting documents, see [Business profiles](business-profiles.md).
 
@@ -77,7 +77,7 @@ Response `200` fields:
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
 curl -s -X GET "$OPENSMS_API/v1/sender-ids/check?value=ACMECO&country=KE" \
-  -H 'Authorization: Bearer sk_test_VG0...'
+  -H 'Authorization: Bearer sk_test_nF-...'
 ```
 
 ```ts tab="TypeScript"
@@ -181,6 +181,9 @@ Response `200` (`application/json`):
   "valid": true,
   "available": true,
   "reserved": false,
+  "requestable": true,
+  "manual_review_required": false,
+  "category": "",
   "reason": ""
 }
 ```
@@ -218,7 +221,7 @@ Operation ID: `listSenderIdDrafts`. Tag: _none in contract_.
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
 curl -s -X GET "$OPENSMS_API/v1/sender-id-drafts" \
-  -H 'Authorization: Bearer sk_test_VG0...'
+  -H 'Authorization: Bearer sk_test_nF-...'
 ```
 
 ```ts tab="TypeScript"
@@ -329,19 +332,19 @@ Response `200` (`application/json`):
 {
   "items": [
     {
-      "id": "4efae51b-735b-4fea-83d7-7ecc1870a58f",
+      "id": "ff8dbddc-39f4-4004-aef6-166e41131b22",
       "source": "application",
       "value": "ACMECO",
       "kind": "alphanumeric",
-      "countries": ["KE"],
+      "countries": [],
       "use_case": "transactional",
       "sample_message": "Your ACME order 1042 has shipped.",
       "documents": [],
       "version": 1,
       "status": "active",
       "submitted_sender_id": null,
-      "created_at": "2026-09-24T07:40:26.837218+03:00",
-      "updated_at": "2026-09-24T07:40:26.837218+03:00"
+      "created_at": "2026-12-13T21:31:28.47077+03:00",
+      "updated_at": "2026-12-13T21:31:28.47077+03:00"
     }
   ],
   "next_cursor": null
@@ -396,12 +399,11 @@ Unknown fields are rejected (`additionalProperties: false`).
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
 curl -s -X POST "$OPENSMS_API/v1/sender-id-drafts" \
-  -H 'Authorization: Bearer sk_test_VG0...' \
+  -H 'Authorization: Bearer sk_test_nF-...' \
   -H 'Content-Type: application/json' \
   -d '{
   "value": "ACMECO",
   "kind": "alphanumeric",
-  "countries": ["KE"],
   "use_case": "transactional",
   "sample_message": "Your ACME order 1042 has shipped."
 }'
@@ -551,19 +553,19 @@ Response `201` (`application/json`):
 
 ```json
 {
-  "id": "4efae51b-735b-4fea-83d7-7ecc1870a58f",
+  "id": "ff8dbddc-39f4-4004-aef6-166e41131b22",
   "source": "application",
   "value": "ACMECO",
   "kind": "alphanumeric",
-  "countries": ["KE"],
+  "countries": [],
   "use_case": "transactional",
   "sample_message": "Your ACME order 1042 has shipped.",
   "documents": [],
   "version": 1,
   "status": "active",
   "submitted_sender_id": null,
-  "created_at": "2026-09-24T07:40:26.837218+03:00",
-  "updated_at": "2026-09-24T07:40:26.837218+03:00"
+  "created_at": "2026-12-13T21:31:28.47077+03:00",
+  "updated_at": "2026-12-13T21:31:28.47077+03:00"
 }
 ```
 
@@ -598,8 +600,8 @@ Operation ID: `getSenderIdDraft`. Tag: _none in contract_.
 
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
-curl -s -X GET "$OPENSMS_API/v1/sender-id-drafts/4efae51b-735b-4fea-83d7-7ecc1870a58f" \
-  -H 'Authorization: Bearer sk_test_VG0...'
+curl -s -X GET "$OPENSMS_API/v1/sender-id-drafts/ff8dbddc-39f4-4004-aef6-166e41131b22" \
+  -H 'Authorization: Bearer sk_test_nF-...'
 ```
 
 ```ts tab="TypeScript"
@@ -694,19 +696,19 @@ Response `200` (`application/json`):
 
 ```json
 {
-  "id": "4efae51b-735b-4fea-83d7-7ecc1870a58f",
+  "id": "ff8dbddc-39f4-4004-aef6-166e41131b22",
   "source": "application",
   "value": "ACMECO",
   "kind": "alphanumeric",
-  "countries": ["KE"],
+  "countries": [],
   "use_case": "transactional",
   "sample_message": "Your ACME order 1042 has shipped.",
   "documents": [],
   "version": 1,
   "status": "active",
   "submitted_sender_id": null,
-  "created_at": "2026-09-24T07:40:26.837218+03:00",
-  "updated_at": "2026-09-24T07:40:26.837218+03:00"
+  "created_at": "2026-12-13T21:31:28.47077+03:00",
+  "updated_at": "2026-12-13T21:31:28.47077+03:00"
 }
 ```
 
@@ -758,8 +760,8 @@ Unknown fields are rejected (`additionalProperties: false`).
 
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
-curl -s -X PATCH "$OPENSMS_API/v1/sender-id-drafts/4efae51b-735b-4fea-83d7-7ecc1870a58f" \
-  -H 'Authorization: Bearer sk_test_VG0...' \
+curl -s -X PATCH "$OPENSMS_API/v1/sender-id-drafts/ff8dbddc-39f4-4004-aef6-166e41131b22" \
+  -H 'Authorization: Bearer sk_test_nF-...' \
   -H 'Content-Type: application/json' \
   -d '{"version":1,"sample_message":"Your ACME code is 123456."}'
 ```
@@ -893,19 +895,19 @@ Response `200` (`application/json`):
 
 ```json
 {
-  "id": "4efae51b-735b-4fea-83d7-7ecc1870a58f",
+  "id": "ff8dbddc-39f4-4004-aef6-166e41131b22",
   "source": "application",
   "value": "ACMECO",
   "kind": "alphanumeric",
-  "countries": ["KE"],
+  "countries": [],
   "use_case": "transactional",
   "sample_message": "Your ACME code is 123456.",
   "documents": [],
   "version": 2,
   "status": "active",
   "submitted_sender_id": null,
-  "created_at": "2026-09-24T07:40:26.837218+03:00",
-  "updated_at": "2026-09-24T07:40:27.289886+03:00"
+  "created_at": "2026-12-13T21:31:28.47077+03:00",
+  "updated_at": "2026-12-13T21:31:29.577382+03:00"
 }
 ```
 
@@ -940,8 +942,8 @@ Operation ID: `deleteSenderIdDraft`. Tag: _none in contract_.
 
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
-curl -s -X DELETE "$OPENSMS_API/v1/sender-id-drafts/4efae51b-735b-4fea-83d7-7ecc1870a58f" \
-  -H 'Authorization: Bearer sk_test_VG0...'
+curl -s -X DELETE "$OPENSMS_API/v1/sender-id-drafts/ff8dbddc-39f4-4004-aef6-166e41131b22" \
+  -H 'Authorization: Bearer sk_test_nF-...'
 ```
 
 ```ts tab="TypeScript"
@@ -1049,7 +1051,7 @@ Operation ID: `quoteSenderIdRegistration`. Tag: _none in contract_.
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
 curl -s -X GET "$OPENSMS_API/v1/sender-ids/quote?countries=KE" \
-  -H 'Authorization: Bearer sk_test_VG0...'
+  -H 'Authorization: Bearer sk_test_nF-...'
 ```
 
 ```ts tab="TypeScript"
@@ -1143,22 +1145,18 @@ print(quote.quoteId ?? "")
 
 <!-- /tabs -->
 
-Response `200` (`application/json`):
+Response `422` (`application/problem+json`):
 
 ```json
 {
-  "quote_id": "sq_3500e728cd584131049a9da50b8e4f94b06d62c5d6202e24761f30bcdb36396b",
-  "entries": [
-    {
-      "country": "KE",
-      "provider": "Mock provider (sandbox)",
-      "fee_amount": "0",
-      "fee_currency": ""
-    }
-  ],
-  "totals": []
+  "type": "about:blank",
+  "title": "Unprocessable Entity",
+  "status": 422,
+  "detail": "requested country has no available registration option"
 }
 ```
+
+Choose a market with an available registration option.
 
 ## GET /v1/sender-ids
 
@@ -1196,7 +1194,7 @@ Browser sessions require explicit X-Workspace-ID and X-Environment. API keys rem
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
 curl -s -X GET "$OPENSMS_API/v1/sender-ids" \
-  -H 'Authorization: Bearer sk_test_VG0...'
+  -H 'Authorization: Bearer sk_test_nF-...'
 ```
 
 ```ts tab="TypeScript"
@@ -1304,14 +1302,56 @@ Response `200` (`application/json`):
 {
   "items": [
     {
-      "id": "222ff8e6-1629-48a9-9181-ee110d2e6ad5",
+      "id": "c23ea7cb-8e71-4dc0-935b-b0a5364f1fd5",
+      "workspace_id": null,
       "value": "OPENSMS",
       "kind": "alphanumeric",
       "countries": [],
       "use_case": "transactional",
       "status": "approved",
       "restricted": false,
-      "created_at": "2026-09-24T07:08:21.163602+03:00"
+      "restriction_reviews": [],
+      "workflow": {
+        "stage": "active",
+        "next_action": "none",
+        "next_action_url": null,
+        "blockers": [],
+        "invoice_id": null,
+        "invoice_status": null,
+        "invoice_number": null,
+        "selected_networks": [],
+        "network_statuses": [],
+        "draft_id": null,
+        "carrier_submission_started": false,
+        "updated_at": "2026-12-13T21:14:31.650262+03:00"
+      },
+      "created_at": "2026-12-13T21:14:31.650262+03:00"
+    },
+    {
+      "id": "22d7f5fe-66e3-4a01-bdf0-eafbc73d5958",
+      "workspace_id": null,
+      "value": "TextSMS",
+      "kind": "alphanumeric",
+      "countries": [],
+      "use_case": "transactional",
+      "status": "approved",
+      "restricted": false,
+      "restriction_reviews": [],
+      "workflow": {
+        "stage": "active",
+        "next_action": "none",
+        "next_action_url": null,
+        "blockers": [],
+        "invoice_id": null,
+        "invoice_status": null,
+        "invoice_number": null,
+        "selected_networks": [],
+        "network_statuses": [],
+        "draft_id": null,
+        "carrier_submission_started": false,
+        "updated_at": "2026-12-13T21:14:31.650262+03:00"
+      },
+      "created_at": "2026-12-13T21:14:31.650262+03:00"
     }
   ],
   "next_cursor": null
@@ -1389,8 +1429,8 @@ Response `201` fields:
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
 curl -s -X POST "$OPENSMS_API/v1/sender-ids" \
-  -H 'Authorization: Bearer sk_test_VG0...' \
-  -H 'Idempotency-Key: docs-ed1a4605-9721-4980-b935-cad8bb529166' \
+  -H 'Authorization: Bearer sk_test_nF-...' \
+  -H 'Idempotency-Key: docs-2ebf413d-ea65-4a37-bde9-694406525b51' \
   -H 'Content-Type: application/json' \
   -d '{
   "value": "ACMECO",
@@ -1399,9 +1439,9 @@ curl -s -X POST "$OPENSMS_API/v1/sender-ids" \
   "use_case": "transactional",
   "sample_message": "Your ACME order 1042 has shipped.",
   "documents": [
-    "fe68810d-6209-404f-b2fd-ec86384334ae",
-    "fb775984-e074-472b-b754-f878871526ed",
-    "b4c07473-8519-4c26-8c39-48ec384bf3f8"
+    "2dedc466-ed75-4cb2-a68e-8bb43508fd9d",
+    "ed58b79b-7f0d-4252-bdfb-cc276234b101",
+    "d4d88ea9-2757-442d-88a8-441a6528f284"
   ]
 }'
 ```
@@ -1591,41 +1631,25 @@ print(sender.id, sender.status ?? "")
 
 <!-- /tabs -->
 
-Response `201` (`application/json`):
+Response `409` (`application/problem+json`):
 
 ```json
 {
-  "id": "888d3b7a-6356-411f-a5d2-6fb29c47e517",
-  "value": "ACMECO",
-  "kind": "alphanumeric",
-  "countries": ["KE"],
-  "use_case": "transactional",
-  "sample_message": "Your ACME order 1042 has shipped.",
-  "status": "pending_admin",
-  "restricted": false,
-  "created_at": "2026-09-24T07:40:27.456972+03:00",
-  "registrations": [
-    {
-      "id": "",
-      "country": "KE",
-      "provider": "Mock provider (sandbox)",
-      "revision": 0,
-      "status": "pending",
-      "fee_amount": "0"
-    }
-  ],
-  "review_history": null
+  "type": "about:blank",
+  "title": "Conflict",
+  "status": 409,
+  "detail": "new sender registrations require a business application"
 }
 ```
 
-The three `documents` are IDs returned by `POST /v1/sender-documents` (see the note at the top of this page). The sender waits in `pending_admin` until an operator decides it.
+Use a business application to register a custom sender. Uploading documents alone does not register it.
 
 **Example: missing documents**
 
 ```bash
 curl -s -X POST "$OPENSMS_API/v1/sender-ids" \
-  -H 'Authorization: Bearer sk_test_VG0...' \
-  -H 'Idempotency-Key: docs-ea4c90a5-18b8-48cf-9a02-da6433aea882' \
+  -H 'Authorization: Bearer sk_test_nF-...' \
+  -H 'Idempotency-Key: docs-ac6cb63a-f985-42d4-810a-264001def7ee' \
   -H 'Content-Type: application/json' \
   -d '{
   "value": "ACMECO",
@@ -1636,16 +1660,18 @@ curl -s -X POST "$OPENSMS_API/v1/sender-ids" \
 }'
 ```
 
-Response `422` (`application/problem+json`):
+Response `409` (`application/problem+json`):
 
 ```json
 {
   "type": "about:blank",
-  "title": "Unprocessable Entity",
-  "status": 422,
-  "detail": "certificate, signatory-id, and authorization documents are required for a custom sender ID"
+  "title": "Conflict",
+  "status": 409,
+  "detail": "new sender registrations require a business application"
 }
 ```
+
+Use a business application to register a custom sender. Uploading documents alone does not register it.
 
 ## GET /v1/sender-ids/{id}
 
@@ -1703,8 +1729,8 @@ Response `200` fields:
 
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
-curl -s -X GET "$OPENSMS_API/v1/sender-ids/222ff8e6-1629-48a9-9181-ee110d2e6ad5" \
-  -H 'Authorization: Bearer sk_test_VG0...'
+curl -s -X GET "$OPENSMS_API/v1/sender-ids/c23ea7cb-8e71-4dc0-935b-b0a5364f1fd5" \
+  -H 'Authorization: Bearer sk_test_nF-...'
 ```
 
 ```ts tab="TypeScript"
@@ -1797,55 +1823,50 @@ Response `200` (`application/json`):
 
 ```json
 {
-  "id": "222ff8e6-1629-48a9-9181-ee110d2e6ad5",
+  "id": "c23ea7cb-8e71-4dc0-935b-b0a5364f1fd5",
+  "workspace_id": null,
   "value": "OPENSMS",
   "kind": "alphanumeric",
   "countries": [],
   "use_case": "transactional",
   "status": "approved",
   "restricted": false,
-  "created_at": "2026-09-24T07:08:21.163602+03:00",
+  "restriction_reviews": [],
+  "workflow": {
+    "stage": "active",
+    "next_action": "none",
+    "next_action_url": null,
+    "blockers": [],
+    "invoice_id": null,
+    "invoice_status": null,
+    "invoice_number": null,
+    "selected_networks": [],
+    "network_statuses": [],
+    "draft_id": null,
+    "carrier_submission_started": false,
+    "updated_at": "2026-12-13T21:14:31.650262+03:00"
+  },
+  "created_at": "2026-12-13T21:14:31.650262+03:00",
   "registrations": [],
   "review_history": []
 }
 ```
 
-**Example: after registering**
+**Example: unknown ID**
 
 ```bash
-curl -s -X GET "$OPENSMS_API/v1/sender-ids/888d3b7a-6356-411f-a5d2-6fb29c47e517" \
-  -H 'Authorization: Bearer sk_test_VG0...'
+curl -s -X GET "$OPENSMS_API/v1/sender-ids/00000000-0000-4000-8000-000000000000" \
+  -H 'Authorization: Bearer sk_test_nF-...'
 ```
 
-Response `200` (`application/json`):
+Response `404` (`application/problem+json`):
 
 ```json
 {
-  "id": "888d3b7a-6356-411f-a5d2-6fb29c47e517",
-  "value": "ACMECO",
-  "kind": "alphanumeric",
-  "countries": ["KE"],
-  "use_case": "transactional",
-  "sample_message": "Your ACME order 1042 has shipped.",
-  "status": "pending_admin",
-  "restricted": false,
-  "created_at": "2026-09-24T07:40:27.456972+03:00",
-  "registrations": [
-    {
-      "id": "396ffb42-bf23-4c99-bbf5-449512053370",
-      "country": "KE",
-      "provider": "Mock provider (sandbox)",
-      "revision": 1,
-      "status": "pending",
-      "documents": [
-        "fe68810d-6209-404f-b2fd-ec86384334ae",
-        "fb775984-e074-472b-b754-f878871526ed",
-        "b4c07473-8519-4c26-8c39-48ec384bf3f8"
-      ],
-      "fee_amount": "0.00"
-    }
-  ],
-  "review_history": []
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "sender ID not found"
 }
 ```
 
@@ -1893,17 +1914,17 @@ Unknown fields are rejected (`additionalProperties: false`).
 
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
-curl -s -X PATCH "$OPENSMS_API/v1/sender-ids/888d3b7a-6356-411f-a5d2-6fb29c47e517" \
-  -H 'Authorization: Bearer sk_test_VG0...' \
+curl -s -X PATCH "$OPENSMS_API/v1/sender-ids/c23ea7cb-8e71-4dc0-935b-b0a5364f1fd5" \
+  -H 'Authorization: Bearer sk_test_nF-...' \
   -H 'Content-Type: application/json' \
   -d '{
   "use_case": "otp",
   "sample_message": "Your ACME code is 123456.",
   "countries": ["KE"],
   "documents": [
-    "fe68810d-6209-404f-b2fd-ec86384334ae",
-    "fb775984-e074-472b-b754-f878871526ed",
-    "b4c07473-8519-4c26-8c39-48ec384bf3f8"
+    "2dedc466-ed75-4cb2-a68e-8bb43508fd9d",
+    "ed58b79b-7f0d-4252-bdfb-cc276234b101",
+    "d4d88ea9-2757-442d-88a8-441a6528f284"
   ]
 }'
 ```
@@ -2089,38 +2110,42 @@ print(sender.id, sender.status ?? "")
 
 <!-- /tabs -->
 
-Response `409` (`application/problem+json`):
+Response `403` (`application/problem+json`):
 
 ```json
 {
-  "type": "about:blank",
-  "title": "Conflict",
-  "status": 409,
-  "detail": "only a sender ID with a rejected request or registration can be amended"
+  "type": "https://api.opensms.io/problems/business_required",
+  "title": "Business required",
+  "status": 403,
+  "detail": "Your own sender ID needs a verified business. Add your business details and documents first. Until then you can send as OPENSMS or TextSMS.",
+  "code": "business_required"
 }
 ```
 
-Only a sender ID whose request or registration was rejected can be amended. One that is still `pending_admin` is refused like this.
+Verify your business before amending a custom sender.
 
 **Example: unknown ID**
 
 ```bash
 curl -s -X PATCH "$OPENSMS_API/v1/sender-ids/00000000-0000-4000-8000-000000000000" \
-  -H 'Authorization: Bearer sk_test_VG0...' \
+  -H 'Authorization: Bearer sk_test_nF-...' \
   -H 'Content-Type: application/json' \
   -d '{"use_case":"transactional","countries":["KE"],"documents":[]}'
 ```
 
-Response `422` (`application/problem+json`):
+Response `403` (`application/problem+json`):
 
 ```json
 {
-  "type": "about:blank",
-  "title": "Unprocessable Entity",
-  "status": 422,
-  "detail": "certificate, signatory-id, and authorization documents are required for a custom sender ID"
+  "type": "https://api.opensms.io/problems/business_required",
+  "title": "Business required",
+  "status": 403,
+  "detail": "Your own sender ID needs a verified business. Add your business details and documents first. Until then you can send as OPENSMS or TextSMS.",
+  "code": "business_required"
 }
 ```
+
+Verify your business before amending a custom sender.
 
 ## DELETE /v1/sender-ids/{id}
 
@@ -2159,8 +2184,8 @@ Owner/admin only.
 
 <!-- tabs label="Request example" -->
 ```bash tab="cURL"
-curl -s -X DELETE "$OPENSMS_API/v1/sender-ids/888d3b7a-6356-411f-a5d2-6fb29c47e517" \
-  -H 'Authorization: Bearer sk_test_VG0...'
+curl -s -X DELETE "$OPENSMS_API/v1/sender-ids/00000000-0000-4000-8000-000000000000" \
+  -H 'Authorization: Bearer sk_test_nF-...'
 ```
 
 ```ts tab="TypeScript"
@@ -2230,7 +2255,14 @@ try await opensms.senderIds.delete("888d3b7a-6356-411f-a5d2-6fb29c47e517")
 
 <!-- /tabs -->
 
-Response `204`:
+Response `404` (`application/problem+json`):
 
-_Empty body._
+```json
+{
+  "type": "about:blank",
+  "title": "Not Found",
+  "status": 404,
+  "detail": "sender ID not found"
+}
+```
 

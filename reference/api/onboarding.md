@@ -176,25 +176,26 @@ Unknown fields are rejected (`additionalProperties: false`).
 
 ```bash
 curl -s -X POST "$OPENSMS_API/v1/onboarding/phone/send" \
-  -H 'Authorization: Bearer sess__9lZ...' \
-  -H 'X-Workspace-ID: 45d5c55a-085e-4cce-83aa-e35ef7bb31c4' \
+  -H 'Authorization: Bearer sess_7oPA...' \
+  -H 'X-Workspace-ID: 6fb9858f-0179-4414-a4da-a408a95d74d4' \
   -H 'X-Environment: sandbox' \
   -H 'Content-Type: application/json' \
   -d '{"phone_e164":"+254712345678"}'
 ```
 
-Response `503` (`application/problem+json`):
+Response `404` (`application/problem+json`):
 
 ```json
 {
-  "type": "about:blank",
-  "title": "Service Unavailable",
-  "status": 503,
-  "detail": "phone code delivery unavailable"
+  "type": "https://api.opensms.io/problems/feature_disabled",
+  "title": "Feature disabled",
+  "status": 404,
+  "detail": "Phone verification is not available.",
+  "code": "feature_disabled"
 }
 ```
 
-This is the `503` returned when the SMS verification provider is unavailable. Normally the code is sent by SMS.
+Phone verification is unavailable when the feature is disabled.
 
 ## POST /v1/onboarding/phone/verify
 
@@ -240,25 +241,26 @@ Unknown fields are rejected (`additionalProperties: false`).
 
 ```bash
 curl -s -X POST "$OPENSMS_API/v1/onboarding/phone/verify" \
-  -H 'Authorization: Bearer sess__9lZ...' \
-  -H 'X-Workspace-ID: 45d5c55a-085e-4cce-83aa-e35ef7bb31c4' \
+  -H 'Authorization: Bearer sess_7oPA...' \
+  -H 'X-Workspace-ID: 6fb9858f-0179-4414-a4da-a408a95d74d4' \
   -H 'X-Environment: sandbox' \
   -H 'Content-Type: application/json' \
   -d '{"challenge_id":"00000000-0000-4000-8000-000000000000","code":"123456"}'
 ```
 
-Response `422` (`application/problem+json`):
+Response `404` (`application/problem+json`):
 
 ```json
 {
-  "type": "about:blank",
-  "title": "Unprocessable Entity",
-  "status": 422,
-  "detail": "invalid or expired phone code"
+  "type": "https://api.opensms.io/problems/feature_disabled",
+  "title": "Feature disabled",
+  "status": 404,
+  "detail": "Phone verification is not available.",
+  "code": "feature_disabled"
 }
 ```
 
-This shows the answer for an unknown challenge ID.
+This workspace cannot verify a phone while the feature is disabled.
 
 ## PUT /v1/onboarding/company
 
@@ -535,23 +537,22 @@ Unknown fields are rejected (`additionalProperties: false`).
 
 ```bash
 curl -s -X POST "$OPENSMS_API/v1/onboarding/request-live" \
-  -H 'Authorization: Bearer sess__9lZ...' \
-  -H 'X-Workspace-ID: 45d5c55a-085e-4cce-83aa-e35ef7bb31c4' \
+  -H 'Authorization: Bearer sess_7oPA...' \
+  -H 'X-Workspace-ID: 6fb9858f-0179-4414-a4da-a408a95d74d4' \
   -H 'X-Environment: sandbox'
 ```
 
-Response `422` (`application/problem+json`):
+Response `422` (`application/json`):
 
 ```json
 {
-  "type": "about:blank",
-  "title": "Unprocessable Entity",
-  "status": 422,
-  "detail": "live sending prerequisites are incomplete"
+  "code": "application_details_required",
+  "detail": "Complete identity and project details, then submit the application for review.",
+  "next_path": "/app/go-live"
 }
 ```
 
-Going live needs every onboarding step to be complete, including a verified email address. Until then the request is refused like this.
+Open Go live and submit identity and project details for review.
 
 ## GET /v1/onboarding/developer-live
 

@@ -16,7 +16,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createHmac, randomUUID } from 'node:crypto';
 import YAML from 'yaml';
-import { API, call, freshWorkspace, mintKey, adminToken } from '../tests/lib.mjs';
+import { API, call, freshWorkspace, verifiedWorkspace, setFixtureEmailVerified, mintKey, fixtureEmail } from '../tests/lib.mjs';
 import { sdkSnippets } from './site/sdk-snippets.mjs';
 
 const DOCS = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -92,7 +92,7 @@ export const GROUPS = [
   { slug: 'contacts', title: 'Contacts and groups', prefixes: ['/v1/contacts', '/v1/contact-groups'],
     intro: 'Store contacts and contact groups, and send a message to a whole group. API keys need the `contacts:manage` scope. For developers syncing an address book into OpenSMS.' },
   { slug: 'sender-ids', title: 'Sender IDs', prefixes: ['/v1/sender-ids', '/v1/sender-id-drafts'],
-    intro: 'Check, quote, draft, register and manage alphanumeric and numeric sender IDs. For developers automating sender ID registration.\n\nFor sender evidence and supporting documents, see [Business profiles](business-profiles.md).' },
+    intro: 'Check, quote, draft, register and manage alphanumeric and numeric sender IDs. A custom sender requires a verified business name, company, trademark or equivalent business evidence. An approved personal identity can support workspace approval but cannot authorize a branded sender. Submit a business application for a new registration.\n\nFor sender evidence and supporting documents, see [Business profiles](business-profiles.md).' },
   { slug: 'numbers', title: 'Numbers', tag: 'Numbers', prefixes: ['/v1/numbers'],
     intro: 'Search for, assign and release dedicated phone numbers and manage their inbound rules. Most number operations only work in the live environment. For developers building two-way or number-based messaging.' },
   { slug: 'webhooks', title: 'Webhooks', tag: 'Webhooks', prefixes: ['/v1/webhooks'],
@@ -417,6 +417,13 @@ function truncateArrays(v, notesOut, path = '') {
 const LOOPBACK = /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?/;
 
 const PUBLIC_NOTES = [
+  [/^Why this is not the success path: Phone verification is disabled in this sandbox[.]$/, 'Phone verification is unavailable when the feature is disabled.'],
+  [/^Why this is not the success path: The selected country has no enabled registration option in this sandbox[.]$/, 'Choose a market with an available registration option.'],
+  [/^Why this is not the success path: New registrations require a business application[.] Uploaded files alone cannot register a custom sender[.]$/, 'Use a business application to register a custom sender. Uploading documents alone does not register it.'],
+  [/^Why this is not the success path: Amendments require a verified business[.]$/, 'Verify your business before amending a custom sender.'],
+  [/^Why this is not the success path: Submit identity and project details in the live application[.]$/, 'Open Go live and submit identity and project details for review.'],
+  [/^Why this is not the success path: The phone verification feature is disabled[.]$/, 'This workspace cannot verify a phone while the feature is disabled.'],
+
   [/^(Why this is not the success path: )?Live environment only\..*/s, 'Live environment only. A sandbox key, or a session in the sandbox environment, gets this `422`.'],
   [/^(Why this is not the success path: )?Sandbox sending requires a verified email address\..*/s, 'Sending, including in the sandbox, requires the workspace owner to have verified their email address. Until then every send is refused with this `403`. The success shape is in the Responses table.'],
   [/^(Why this is not the success path: )?Email login codes are delivered by email.*/s, 'This is the `503` returned when email delivery is unavailable. Normally the request answers `202` and the code is emailed.'],
@@ -592,12 +599,12 @@ function renderCoverage(spec, all, examples) {
   const yes = all.filter((o) => liveLabel(examples[o.key] ?? []) === 'yes').length;
   const errOnly = all.filter((o) => liveLabel(examples[o.key] ?? []) === 'error path only').length;
   lines.push(`Exercised live: **${yes + errOnly} of ${all.length}** operations. **${yes}** returned a success status; **${errOnly}** could only be exercised up to a refusal (\`error path only\`), and the "Notes" column says why. **${all.length - yes - errOnly}** not called.`, '');
-  lines.push('**Regenerating.** From the docs repo: `node scripts/gen-reference.mjs` re-renders from the spec and the saved examples; `node scripts/gen-reference.mjs --capture` re-runs every example against a live API first (it needs `OPENSMS_API`, `OPENSMS_ADMIN_EMAIL`, `OPENSMS_ADMIN_PASSWORD` and `OPENSMS_ADMIN_TOTP_SECRET`). `tests/reference.test.mjs` replays the examples and fails if a status code or key field changes. The published pages reword the notes below for customers (`PUBLIC_NOTES` in the generator) and swap loopback hosts for documentation values.', '');
+  lines.push('**Regenerating.** From the docs repo: `node scripts/gen-reference.mjs` re-renders from the spec and the saved examples; `node scripts/gen-reference.mjs --capture` re-runs every example against a live API first (it needs `OPENSMS_API`, `OPENSMS_ADMIN_EMAIL`, `OPENSMS_ADMIN_PASSWORD` `OPENSMS_ADMIN_TOTP_SECRET` and `OPENSMS_FIXTURE_DSN` for an isolated local stack). `tests/reference.test.mjs` replays the examples and fails if a status code or key field changes. The published pages reword the notes below for customers (`PUBLIC_NOTES` in the generator) and swap loopback hosts for documentation values.', '');
   lines.push(`Stack: API built from this repo, development mode, with email delivery, live SMS dispatch, webhook delivery, payments and top-ups disabled, so flows that depend on those can only be shown up to the point where they stop.`, '');
   lines.push('## Why some operations only show a refusal', '');
   lines.push(table(['Local limitation', 'Effect'], [
-    ['Email delivery is disabled, so no account can verify its email address.', 'Sandbox sending (`POST /v1/messages`, `/v1/otp/send`, batch and group sends) is refused with 403 or every row is refused; email login codes, password reset, invitation acceptance and received invitations cannot be completed; going live cannot be requested.'],
-    ['No live workspace exists (going live needs a verified email).', 'Live-only operations (numbers, inbound replies, auto top-up, manual top-up, payment methods) answer 422.'],
+    ['Delivery is disabled. Local fixtures provision verified accounts and explicitly model loss of verification.', 'The unverified-owner examples demonstrate refused sends. See the quickstart for a successful sandbox send with a verified owner.'],
+    ['These examples use a sandbox workspace.', 'Live-only operations (numbers, inbound replies, auto top-up, manual top-up, payment methods) answer 422.'],
     ['Payments, webhook delivery and file scanning are disabled.', 'Card top-ups are refused; webhook deliveries stay `pending` so replays are refused; uploaded documents stay unscanned so downloads answer 404.'],
     ['Cookie mode, HTTPS and the metrics listener are off.', '`/v1/auth/cookie/exchange` is not mounted (404), realtime tickets are refused (403), `/metrics` is not served on the API port.'],
   ]));
@@ -632,15 +639,18 @@ export function render(examples = existsSync(EXAMPLES_PATH) ? JSON.parse(readFil
   const spec = loadSpec();
   const all = operations(spec);
   mkdirSync(OUT_DIR, { recursive: true });
-  for (const f of readdirSync(OUT_DIR)) if (f.endsWith('.md')) unlinkSync(resolve(OUT_DIR, f));
+  const pages = new Map();
   for (const g of GROUPS) {
     const ops = all.filter((o) => o.group === g.slug);
     if (!ops.length) throw new Error(`group ${g.slug} has no operations`);
-    writeFileSync(resolve(OUT_DIR, `${g.slug}.md`), renderGroupPage(spec, g, ops, examples).replaceAll('\u2014', ', '));
+    pages.set(`${g.slug}.md`, renderGroupPage(spec, g, ops, examples).replaceAll('\u2014', ', '));
   }
-  writeFileSync(resolve(OUT_DIR, 'schemas.md'), renderSchemasPage(spec).replaceAll('\u2014', ', '));
-  writeFileSync(resolve(OUT_DIR, 'README.md'), renderIndex(spec, all, examples));
-  writeFileSync(resolve(OUT_DIR, 'COVERAGE.md'), renderCoverage(spec, all, examples).replaceAll('\u2014', ', '));
+  pages.set('schemas.md', renderSchemasPage(spec).replaceAll('\u2014', ', '));
+  pages.set('README.md', renderIndex(spec, all, examples));
+  pages.set('COVERAGE.md', renderCoverage(spec, all, examples).replaceAll('\u2014', ', '));
+  // Validate all page content before replacing a previously generated reference.
+  for (const [name, content] of pages) writeFileSync(resolve(OUT_DIR, name), content);
+  for (const f of readdirSync(OUT_DIR)) if (f.endsWith('.md') && !pages.has(f)) unlinkSync(resolve(OUT_DIR, f));
   return { operations: all.length, groups: GROUPS.length };
 }
 
@@ -752,8 +762,8 @@ function shapeDrift(spec, opsByKey, key, status, contentType, body) {
 
 const ZERO = '00000000-0000-4000-8000-000000000000';
 const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
-const LIVE_ONLY = 'Live environment only. The docs stack has no live workspace (going live needs a verified email, which needs email delivery, disabled here), so only the sandbox refusal is shown.';
-const EMAIL_BLOCK = 'Sandbox sending requires a verified email address. The docs stack has email delivery disabled, so no account can verify its email and every send is refused with this 403; the success shape is in the Responses table.';
+const LIVE_ONLY = 'Live environment only. This example shows the sandbox refusal.';
+const EMAIL_BLOCK = 'Sandbox sending requires a verified email address. This example shows an unverified owner. The quickstart demonstrates a successful send after verification.';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function poll(fn, until, tries = 30) {
@@ -840,10 +850,10 @@ function scenarioList() {
     { op: 'PUT /v1/members/{user_id}/role', method: 'PUT', url: (c) => `/v1/members/${c.mate.userId}/role`, body: { role: 'developer' }, expect: 404, partial: 'No second member can join locally (invitation acceptance needs a verified email), so the call targets a real user who is not a member and gets 404.' },
     { op: 'POST /v1/members/{user_id}/transfer-ownership', url: (c) => `/v1/members/${c.mate.userId}/transfer-ownership`, body: (c) => ({ code: totp(c.totp) }), expect: 404, partial: 'Same limitation: there is no second member to transfer ownership to.' },
     { op: 'DELETE /v1/members/{user_id}', method: 'DELETE', url: (c) => `/v1/members/${c.mate.userId}`, expect: 404, partial: 'Same limitation: there is no second member to remove.' },
-    { op: 'POST /v1/invitations', url: '/v1/invitations', body: () => ({ email: `teammate-${Date.now()}@opensms.test`, role: 'developer' }), expect: 201, check: has('id', 'token'), save: (c, r) => { c.invite = r.body.id; } },
+    { op: 'POST /v1/invitations', url: '/v1/invitations', body: () => ({ email: fixtureEmail(`teammate-${Date.now()}`), role: 'developer' }), expect: 201, check: has('id', 'token'), save: (c, r) => { c.invite = r.body.id; } },
     { op: 'GET /v1/invitations', url: '/v1/invitations', expect: 200, check: has('items') },
     { op: 'DELETE /v1/invitations/{id}', method: 'DELETE', url: (c) => `/v1/invitations/${c.invite}`, expect: 204 },
-    { op: 'GET /v1/invitations/received', auth: 'bare', url: '/v1/invitations/received', expect: 403, partial: 'Requires a verified email identity, which cannot be obtained without email delivery, so the call is refused.' },
+    { op: 'GET /v1/invitations/received', auth: 'bare', token: (c) => c.mate.token, url: '/v1/invitations/received', expect: 403, partial: 'Requires a verified email identity, which cannot be obtained without email delivery, so the call is refused.' },
 
     // API keys
     { op: 'GET /v1/keys/scopes', url: '/v1/keys/scopes', expect: 200, check: has('scopes', 'environments'), save: (c, r) => { c.scopes = r.body.scopes; } },
@@ -918,19 +928,19 @@ function scenarioList() {
     { op: 'GET /v1/sender-ids', auth: 'key', url: '/v1/sender-ids', expect: 200, check: has('items'), save: (c, r) => { c.sender = r.body.items[0]?.id; } },
     { op: 'GET /v1/sender-ids/{id}', auth: 'key', url: (c) => `/v1/sender-ids/${c.sender}`, expect: 200, check: has('id', 'value', 'status') },
     { op: 'GET /v1/sender-ids/check', auth: 'key', url: '/v1/sender-ids/check?value=ACMECO&country=KE', expect: 200, check: has('valid', 'available') },
-    { op: 'GET /v1/sender-ids/quote', auth: 'key', url: '/v1/sender-ids/quote?countries=KE', expect: 200, check: has('quote_id', 'entries') },
-    { op: 'POST /v1/sender-id-drafts', auth: 'key', url: '/v1/sender-id-drafts', body: { value: 'ACMECO', kind: 'alphanumeric', countries: ['KE'], use_case: 'transactional', sample_message: 'Your ACME order 1042 has shipped.' }, expect: [200, 201], check: has('id', 'version'), save: (c, r) => { c.draft = r.body; } },
+    { op: 'GET /v1/sender-ids/quote', auth: 'key', url: '/v1/sender-ids/quote?countries=KE', expect: 422, check: has('detail'), partial: 'The selected country has no enabled registration option in this sandbox.' },
+    { op: 'POST /v1/sender-id-drafts', auth: 'key', url: '/v1/sender-id-drafts', body: { value: 'ACMECO', kind: 'alphanumeric', use_case: 'transactional', sample_message: 'Your ACME order 1042 has shipped.' }, expect: [200, 201], check: has('id', 'version'), save: (c, r) => { c.draft = r.body; } },
     { op: 'GET /v1/sender-id-drafts', auth: 'key', url: '/v1/sender-id-drafts', expect: 200, check: has('items') },
     { op: 'GET /v1/sender-id-drafts/{id}', auth: 'key', url: (c) => `/v1/sender-id-drafts/${c.draft.id}`, expect: 200, check: has('id') },
     { op: 'PATCH /v1/sender-id-drafts/{id}', auth: 'key', url: (c) => `/v1/sender-id-drafts/${c.draft.id}`, body: (c) => ({ version: c.draft.version, sample_message: 'Your ACME code is 123456.' }), expect: 200, check: has('version') },
-    // Registration needs three uploaded documents. The upload route is served but not in the contract, so these steps run unpublished.
+    // Upload sample evidence to verify that private file IDs alone cannot replace a business application.
     ...['certificate', 'signatory-id', 'authorization'].map((kind) => ({ op: 'POST /v1/sender-documents', offContract: true, method: 'POST', record: false, url: '/v1/sender-documents', form: [{ name: 'kind', value: kind }, { name: 'file', value: PNG, filename: `${kind}.png`, type: 'image/png' }], expect: 201, check: has('id', 'kind', 'scan_status'), save: (c, r) => { (c.senderDocs ??= []).push(r.body.id); } })),
-    { op: 'POST /v1/sender-ids', auth: 'key', url: '/v1/sender-ids', idem: true, body: (c) => ({ value: 'ACMECO', kind: 'alphanumeric', countries: ['KE'], use_case: 'transactional', sample_message: 'Your ACME order 1042 has shipped.', documents: c.senderDocs }), expect: 201, check: has('id', 'status', 'registrations'), save: (c, r) => { c.registered = r.body.id; }, note: 'The three `documents` are IDs returned by `POST /v1/sender-documents` (see the note at the top of this page). The sender waits in `pending_admin` until an operator decides it.' },
-    { op: 'POST /v1/sender-ids', title: 'missing documents', auth: 'key', url: '/v1/sender-ids', idem: true, body: { value: 'ACMECO', kind: 'alphanumeric', countries: ['KE'], use_case: 'transactional', documents: [] }, expect: 422 },
-    { op: 'GET /v1/sender-ids/{id}', title: 'after registering', auth: 'key', url: (c) => `/v1/sender-ids/${c.registered}`, expect: 200, check: has('id', 'status', 'registrations') },
-    { op: 'PATCH /v1/sender-ids/{id}', auth: 'key', url: (c) => `/v1/sender-ids/${c.registered}`, body: (c) => ({ use_case: 'otp', sample_message: 'Your ACME code is 123456.', countries: ['KE'], documents: c.senderDocs }), expect: 409, partial: 'Only a sender whose request or a registration was rejected can be amended. Rejecting one needs an operator with a fresh admin TOTP, which the docs stack\'s operator account does not have, so the sender is still `pending_admin` and the amendment is refused.' },
-    { op: 'PATCH /v1/sender-ids/{id}', title: 'unknown ID', auth: 'key', url: `/v1/sender-ids/${ZERO}`, body: { use_case: 'transactional', countries: ['KE'], documents: [] }, expect: [404, 422] },
-    { op: 'DELETE /v1/sender-ids/{id}', auth: 'key', url: (c) => `/v1/sender-ids/${c.registered}`, expect: 204 },
+    { op: 'POST /v1/sender-ids', auth: 'key', url: '/v1/sender-ids', idem: true, body: (c) => ({ value: 'ACMECO', kind: 'alphanumeric', countries: ['KE'], use_case: 'transactional', sample_message: 'Your ACME order 1042 has shipped.', documents: c.senderDocs }), expect: 409, check: (r) => r.body.detail === 'new sender registrations require a business application' ? undefined : 'expected business application requirement', partial: 'New registrations require a business application. Uploaded files alone cannot register a custom sender.' },
+    { op: 'POST /v1/sender-ids', title: 'missing documents', auth: 'key', url: '/v1/sender-ids', idem: true, body: { value: 'ACMECO', kind: 'alphanumeric', countries: ['KE'], use_case: 'transactional', documents: [] }, expect: 409, check: (r) => r.body.detail === 'new sender registrations require a business application' ? undefined : 'expected business application requirement', partial: 'New registrations require a business application. Uploaded files alone cannot register a custom sender.' },
+    { op: 'GET /v1/sender-ids/{id}', title: 'unknown ID', auth: 'key', url: `/v1/sender-ids/${ZERO}`, expect: 404 },
+    { op: 'PATCH /v1/sender-ids/{id}', auth: 'key', url: (c) => `/v1/sender-ids/${c.sender}`, body: (c) => ({ use_case: 'otp', sample_message: 'Your ACME code is 123456.', countries: ['KE'], documents: c.senderDocs }), expect: 403, check: (r) => r.body.code === 'business_required' ? undefined : 'expected verified business requirement', partial: 'Amendments require a verified business.' },
+    { op: 'PATCH /v1/sender-ids/{id}', title: 'unknown ID', auth: 'key', url: `/v1/sender-ids/${ZERO}`, body: { use_case: 'transactional', countries: ['KE'], documents: [] }, expect: 403, check: (r) => r.body.code === 'business_required' ? undefined : 'expected verified business requirement', partial: 'Amendments require a verified business.' },
+    { op: 'DELETE /v1/sender-ids/{id}', auth: 'key', url: (c) => `/v1/sender-ids/${ZERO}`, expect: 404 },
     { op: 'DELETE /v1/sender-id-drafts/{id}', auth: 'key', url: (c) => `/v1/sender-id-drafts/${c.draft.id}`, expect: 204 },
 
     // Numbers and inbound
@@ -973,9 +983,9 @@ function scenarioList() {
     { op: 'PUT /v1/onboarding/company', url: '/v1/onboarding/company', body: { name: 'Acme Ltd', country_iso2: 'KE', registration_number: 'PVT-2026-001' }, expect: 200, check: has('status', 'step') },
     { op: 'POST /v1/onboarding/documents', url: '/v1/onboarding/documents', idem: true, form: [{ name: 'kind', value: 'incorporation_certificate' }, { name: 'file', value: PNG, filename: 'certificate.png', type: 'image/png' }], expect: 201, check: has('id', 'scan_status'), save: (c, r) => { c.doc = r.body.id; } },
     { op: 'GET /v1/onboarding/documents/{id}/download', url: (c) => `/v1/onboarding/documents/${c.doc}/download`, expect: 404, partial: 'Only documents whose malware scan is `clean` can be downloaded. File scanning is disabled on the docs stack, so uploads stay `pending` and the download answers 404.' },
-    { op: 'POST /v1/onboarding/phone/send', url: '/v1/onboarding/phone/send', body: { phone_e164: '+254712345678' }, expect: 503, partial: 'Phone codes are sent by SMS through the verification provider, which is unavailable on the docs stack, so the handler answers 503.' },
-    { op: 'POST /v1/onboarding/phone/verify', url: '/v1/onboarding/phone/verify', body: { challenge_id: ZERO, code: '123456' }, expect: [400, 404, 422], partial: 'No challenge can be issued locally (see phone/send), so only an unknown challenge is shown.' },
-    { op: 'POST /v1/onboarding/request-live', url: '/v1/onboarding/request-live', expect: 422, partial: 'Going live needs every onboarding step, including a verified email, which cannot be completed without email delivery.' },
+    { op: 'POST /v1/onboarding/phone/send', url: '/v1/onboarding/phone/send', body: { phone_e164: '+254712345678' }, expect: 404, check: (r) => r.body.code === 'feature_disabled' ? undefined : 'expected disabled phone feature', partial: 'Phone verification is disabled in this sandbox.' },
+    { op: 'POST /v1/onboarding/phone/verify', url: '/v1/onboarding/phone/verify', body: { challenge_id: ZERO, code: '123456' }, expect: [400, 404, 422], partial: 'The phone verification feature is disabled.' },
+    { op: 'POST /v1/onboarding/request-live', url: '/v1/onboarding/request-live', expect: 422, partial: 'Submit identity and project details in the live application.' },
     { op: 'GET /v1/legal/documents', url: '/v1/legal/documents', expect: 200, check: has('documents') },
     { op: 'POST /v1/legal/accept', url: '/v1/legal/accept', body: { document: 'terms', version: '1.0' }, expect: 200, check: has('accepted_at') },
     { op: 'GET /v1/legal/acceptances', url: '/v1/legal/acceptances', expect: 200, check: has('acceptances') },
@@ -1060,11 +1070,14 @@ export async function runScenarios({ log = () => {} } = {}) {
   const partial = {};
   const drift = new Set();
   const results = [];
-  const ctx = { ws: await freshWorkspace('ref') };
+  const ctx = { ws: await verifiedWorkspace('ref') };
   const mate = await freshWorkspace('ref-mate');
   ctx.mate = { ...mate, userId: mate.session.user.id };
 
   for (const d of scenarioList()) {
+    // Model an already-issued key whose owner subsequently lost verification.
+    if ((d.op === 'POST /v1/messages' && !d.title) || d.op === 'POST /v1/contact-groups/{id}/send') setFixtureEmailVerified(ctx.ws, false);
+    if (d.op === 'POST /v1/otp/verify' || d.op === 'DELETE /v1/contact-groups/{id}') setFixtureEmailVerified(ctx.ws);
     if (!d.offContract && !opsByKey.has(d.op)) { failures.push(`${d.op}: not in the contract`); continue; }
     const o = opsByKey.get(d.op) ?? {};
     const method = d.method ?? o.method;
@@ -1142,7 +1155,7 @@ export async function runScenarios({ log = () => {} } = {}) {
     });
   }
 
-  const probeWs = await freshWorkspace('ref-probe');
+  const probeWs = await verifiedWorkspace('ref-probe');
   const probeKey = await mintKey(probeWs, { label: 'probe', scopes: ctx.scopes });
   for (const m of await driftProbes({ ws: probeWs, key: probeKey.key })) drift.add(m);
   // Route probe for every operation without an example: proves the route is mounted.
