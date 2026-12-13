@@ -61,7 +61,7 @@ Type: string (binary).
 
 | Status | Description | Body |
 | --- | --- | --- |
-| `202` | Batch accepted. | `application/json`: [Batch](schemas.md#batch) |
+| `202` | Batch accepted. | `application/json`: [Batch](schemas.md#batch). Headers: `Idempotent-Replayed` |
 | `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `409` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |

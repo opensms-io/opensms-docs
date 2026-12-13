@@ -2,7 +2,7 @@
 
 # Onboarding
 
-The live-sending onboarding flow: onboarding state, phone verification, company details, KYC document upload and the request to go live. Session tokens only. For developers who script or embed the onboarding steps a workspace completes before it can send live traffic.
+Read live-access requirements, activate developer sending with a shared sender, and prepare or submit a business application for review. Session tokens only.
 
 Back to the [API reference index](README.md). Shared shapes are in [Schemas](schemas.md); conventions (auth headers, errors, pagination, idempotency) are in the [index](README.md#conventions).
 
@@ -14,21 +14,53 @@ export OPENSMS_API=https://api.opensms.io
 
 | Method | Path | Summary |
 | --- | --- | --- |
+| GET | [`/v1/onboarding/application`](#get-v1onboardingapplication) | Read the workspace live application draft and readiness |
+| PUT | [`/v1/onboarding/application`](#put-v1onboardingapplication) | Save live application details |
+| POST | [`/v1/onboarding/application/submit`](#post-v1onboardingapplicationsubmit) | Submit a completed live application for review |
 | POST | [`/v1/onboarding/phone/send`](#post-v1onboardingphonesend) | Owner requests phone verification using the configured service SMS account |
-| POST | [`/v1/onboarding/phone/verify`](#post-v1onboardingphoneverify) | Owner verifies a single-use phone challenge |
+| POST | [`/v1/onboarding/phone/verify`](#post-v1onboardingphoneverify) | Owner verifies a single-use phone challenge, optionally by its explicit ID |
 | PUT | [`/v1/onboarding/company`](#put-v1onboardingcompany) | Submit company details |
 | POST | [`/v1/onboarding/documents`](#post-v1onboardingdocuments) | Upload an onboarding document |
 | GET | [`/v1/onboarding`](#get-v1onboarding) | Read workspace onboarding steps |
-| POST | [`/v1/onboarding/request-live`](#post-v1onboardingrequest-live) | Submit a sandbox workspace for live review |
+| POST | [`/v1/onboarding/request-live`](#post-v1onboardingrequest-live) | Submit the saved live application for review |
+| GET | [`/v1/onboarding/developer-live`](#get-v1onboardingdeveloper-live) | Read the developer live gate |
+| POST | [`/v1/onboarding/developer-live`](#post-v1onboardingdeveloper-live) | Turn on live sending for a developer workspace |
 | GET | [`/v1/onboarding/documents/{id}/download`](#get-v1onboardingdocumentsiddownload) | Download an owned current or historical onboarding document |
 
-## POST /v1/onboarding/phone/send
+## GET /v1/onboarding/application
 
-**Owner requests phone verification using the configured service SMS account**
+**Read the workspace live application draft and readiness**
 
-Operation ID: `sendOnboardingPhoneCode`. Tag: _none in contract_.
+Operation ID: `getLiveApplicationDraft`. Tag: _none in contract_.
 
-Requires an operational service SMS account. Missing delivery configuration returns 503. Codes are never returned. One request per minute and five per hour per user.
+Session only. Requires workspace selection. Returns the editable draft, latest submitted application, live status, and readiness blockers. Only the workspace owner can save or submit.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `X-Workspace-ID` | header | string (uuid) | no |  | Required with a session bearer token. Must identify an undeleted workspace where the active user is a member. API keys use their own workspace and ignore this header. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Draft and readiness state | `application/json`: [LiveApplicationState](schemas.md#liveapplicationstate) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+## PUT /v1/onboarding/application
+
+**Save live application details**
+
+Operation ID: `saveLiveApplicationDraft`. Tag: _none in contract_.
+
+Workspace owner session only. Send the current draft version. A stale version returns 409. Saving does not submit the application or enable live sending.
 
 **Auth:** Session token (`Authorization: Bearer sess_...`).
 
@@ -42,7 +74,50 @@ Requires an operational service SMS account. Missing delivery configuration retu
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `phone_e164` | string | yes |  | Constraints: pattern `^\+[1-9][0-9]{7,14}$`. |
+| `version` | integer | yes |  | Constraints: minimum `0`. |
+| `profile_id` | string (uuid) | yes |  |  |
+| `profile_revision_id` | string (uuid) | yes |  |  |
+| `project_name` | string | yes |  | Constraints: maxLength `200`. |
+| `project_url` | string (uri) | yes |  |  |
+| `private_project_explanation` | string | yes |  | Constraints: maxLength `2000`. |
+| `purpose` | string | yes |  | Constraints: maxLength `2000`. |
+| `traffic_categories` | array of string | yes |  | One of: `otp`, `transactional`, `marketing`. Constraints: maxItems `3`. |
+| `sample_message` | string | yes |  | Constraints: maxLength `2000`. |
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Saved draft | `application/json`: [LiveApplicationDraft](schemas.md#liveapplicationdraft) |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `409` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `422` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+## POST /v1/onboarding/application/submit
+
+**Submit a completed live application for review**
+
+Operation ID: `submitLiveApplication`. Tag: _none in contract_.
+
+Workspace owner session only. Submission captures identity, project, evidence, and security snapshots. Submission does not grant live access; operations review and all server-side blockers must pass.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `X-Workspace-ID` | header | string (uuid) | no |  | Required with a session bearer token. Must identify an undeleted workspace where the active user is a member. API keys use their own workspace and ignore this header. |
+
+**Request body** (`application/json`, required)
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `version` | integer | yes |  | Constraints: minimum `1`. |
+| `acknowledge_live_pause` | boolean | no |  |  |
+| `remediation_note` | [LiveRemediationNote](schemas.md#liveremediationnote) | no |  |  |
 
 Unknown fields are rejected (`additionalProperties: false`).
 
@@ -50,20 +125,52 @@ Unknown fields are rejected (`additionalProperties: false`).
 
 | Status | Description | Body |
 | --- | --- | --- |
-| `202` | Success. | `application/json`: see fields below |
-| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `200` | Existing submission replay | `application/json`: [LiveApplication](schemas.md#liveapplication) |
+| `202` | Submitted for review | `application/json`: [LiveApplication](schemas.md#liveapplication) |
 | `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `409` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `422` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
-| `429` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
-| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 
-Response `202` fields:
+## POST /v1/onboarding/phone/send
+
+**Owner requests phone verification using the configured service SMS account**
+
+Operation ID: `sendOnboardingPhoneCode`. Tag: _none in contract_.
+
+Requires the active platform OTP provider adapter, an active verified route for the recipient country (including KE), and the approved shared service sender. The configured provider and sender are used exactly. Each challenge is journaled before one external submission; accepted, failed, and unknown outcomes are retained and a replay does not submit again. OTP delivery does not charge the workspace wallet. Missing or inactive route or sender configuration returns 503. Codes are never returned or logged. One request per minute and five per hour per user. Accepts phone_e164 and the legacy customer UI alias phone; if both are supplied, their values must match.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `X-Workspace-ID` | header | string (uuid) | no |  | Required with a session bearer token. Must identify an undeleted workspace where the active user is a member. API keys use their own workspace and ignore this header. |
+
+**Request body** (`application/json`, required)
+
+Schema: [PhoneVerificationSendRequest](schemas.md#phoneverificationsendrequest).
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `challenge_id` | string (uuid) | yes |  |  |
-| `expires_in` | integer | yes |  | Constraints: const `600`. |
+| `phone_e164` | string | no |  | Constraints: pattern `^\+[1-9][0-9]{7,14}$`. |
+| `phone` | string | no |  | Constraints: pattern `^\+[1-9][0-9]{7,14}$`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `202` | Phone verification code delivery accepted. The code is never returned. | `application/json`: [PhoneVerificationChallenge](schemas.md#phoneverificationchallenge) |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `404` | feature_disabled. Phone and SMS verification is switched off (the default). | `application/problem+json`: [Problem](schemas.md#problem) |
+| `422` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `429` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 
 **Example**
 
@@ -91,9 +198,11 @@ This is the `503` returned when the SMS verification provider is unavailable. No
 
 ## POST /v1/onboarding/phone/verify
 
-**Owner verifies a single-use phone challenge**
+**Owner verifies a single-use phone challenge, optionally by its explicit ID**
 
 Operation ID: `verifyOnboardingPhoneCode`. Tag: _none in contract_.
+
+A code-only request resolves the latest unexpired, delivered challenge for the authenticated owner in the selected workspace. Supplying challenge_id retains exact challenge matching. Both forms remain single-use and enforce the same expiry and attempt limits.
 
 **Auth:** Session token (`Authorization: Bearer sess_...`).
 
@@ -105,9 +214,11 @@ Operation ID: `verifyOnboardingPhoneCode`. Tag: _none in contract_.
 
 **Request body** (`application/json`, required)
 
+Schema: [PhoneVerificationRequest](schemas.md#phoneverificationrequest).
+
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `challenge_id` | string (uuid) | yes |  |  |
+| `challenge_id` | string (uuid) | no |  |  |
 | `code` | string | yes |  | Constraints: pattern `^[0-9]{6}$`. |
 
 Unknown fields are rejected (`additionalProperties: false`).
@@ -116,20 +227,14 @@ Unknown fields are rejected (`additionalProperties: false`).
 
 | Status | Description | Body |
 | --- | --- | --- |
-| `200` | Success. | `application/json`: see fields below |
+| `200` | Success. | `application/json`: [PhoneVerificationResult](schemas.md#phoneverificationresult) |
 | `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `404` | feature_disabled. Phone and SMS verification is switched off (the default). | `application/problem+json`: [Problem](schemas.md#problem) |
 | `422` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `429` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
-
-Response `200` fields:
-
-| Field | Type | Required | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `workspace_id` | string (uuid) | no |  |  |
-| `status` | string | no |  | Constraints: const `approved`. |
 
 **Example**
 
@@ -180,6 +285,7 @@ Schema: [CompanyDetails](schemas.md#companydetails).
 | `name` | string | yes |  | Constraints: minLength `1`, maxLength `200`. |
 | `country_iso2` | string | yes |  | Constraints: minLength `2`, maxLength `2`. |
 | `registration_number` | string | yes |  | Constraints: minLength `1`, maxLength `100`. |
+| `registered_address` | string | no |  | Required for legacy company approval. Older clients may submit without it for correction. Constraints: maxLength `1000`. |
 
 Unknown fields are rejected (`additionalProperties: false`).
 
@@ -227,7 +333,7 @@ Response `200` (`application/json`):
 
 Operation ID: _none in contract_. Tag: _none in contract_.
 
-Requires workspace owner membership and X-Workspace-ID. Approved submissions cannot be edited. Upload exactly one file and kind. PDF, PNG or JPEG, maximum 10 MiB.
+Requires workspace owner membership and X-Workspace-ID. Approved submissions cannot be edited. Upload exactly one file and kind. PDF, PNG or JPEG, maximum 10 MiB. Idempotency-Key is required. Repeating the key with the same kind, filename and file bytes replays the original 201 response without creating another document version or event; reusing it with a different upload returns 409.
 
 **Auth:** Session token (`Authorization: Bearer sess_...`).
 
@@ -236,6 +342,7 @@ Requires workspace owner membership and X-Workspace-ID. Approved submissions can
 | Name | In | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- | --- |
 | `X-Workspace-ID` | header | string (uuid) | yes |  |  |
+| `Idempotency-Key` | header | string | yes |  | Printable ASCII key, 1 to 200 bytes. Keys are scoped to the workspace. Constraints: minLength `1`, maxLength `200`, pattern `^[!-~]+$`. |
 
 **Request body** (`multipart/form-data`, required)
 
@@ -297,7 +404,7 @@ Operation ID: `getOnboardingState`. Tag: _none in contract_.
 
 | Name | In | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- | --- |
-| `X-Workspace-ID` | header | string (uuid) | no |  | Explicit workspace selection. If omitted, the current handler selects an owned or administered workspace first. |
+| `X-Workspace-ID` | header | string (uuid) | yes |  | Explicit workspace selection. The endpoint never selects a workspace implicitly. |
 
 **Request body:** none.
 
@@ -306,7 +413,9 @@ Operation ID: `getOnboardingState`. Tag: _none in contract_.
 | Status | Description | Body |
 | --- | --- | --- |
 | `200` | Workspace onboarding state, including safe metadata for uploaded verification documents. Rejection reasons identify what must be corrected before the owner resubmits. Document bytes and hashes are never returned. | `application/json`: see fields below |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `404` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 
@@ -314,13 +423,21 @@ Response `200` fields:
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
+| `business_kyc_source` | string | no |  | One of: `legacy`, `primary_business_profile`. |
+| `primary_business_profile_id` | string (uuid) \| null | no |  |  |
+| `primary_business_profile_revision_id` | string (uuid) \| null | no |  |  |
+| `sender_business_basis` | boolean | no |  | A registered business or company has credentials on file for a custom sender request. Registration still requires sender-specific review and authorization. |
+| `primary_business_kyc_ready` | boolean | no |  | Current validity of the selected exact business revision and its evidence. Does not imply workspace KYC or live access approval. Legacy company and document step rows are preserved. |
 | `workspace_id` | string (uuid) | yes |  |  |
 | `kyc_status` | string | yes |  | One of: `pending`, `submitted`, `approved`, `rejected`. |
 | `live_status` | string | yes |  | One of: `sandbox`, `pending_review`, `live`, `suspended`. |
+| `live_review_outcome` | string \| null | yes |  | Current applicable legacy live-access decision. One of: `rejected`, `suspended`, `null`. |
+| `live_review_reason` | string \| null | yes |  | Customer-facing reason for the current legacy decision. |
 | `company_details` | [CompanyDetails](schemas.md#companydetails) | yes |  | The last submitted company details, available for the owner to correct and resubmit after a rejection. Null until company details have been submitted. |
 | `company_details.name` | string | yes |  | Constraints: minLength `1`, maxLength `200`. |
 | `company_details.country_iso2` | string | yes |  | Constraints: minLength `2`, maxLength `2`. |
 | `company_details.registration_number` | string | yes |  | Constraints: minLength `1`, maxLength `100`. |
+| `company_details.registered_address` | string | no |  | Required for legacy company approval. Older clients may submit without it for correction. Constraints: maxLength `1000`. |
 | `steps` | array of object | yes |  |  |
 | `steps[].step` | string | yes |  |  |
 | `steps[].status` | string | yes |  |  |
@@ -333,6 +450,8 @@ Response `200` fields:
 | `documents[].content_type` | string | yes |  | One of: `application/pdf`, `image/png`, `image/jpeg`. |
 | `documents[].size` | integer | yes |  | Constraints: minimum `1`, maximum `10485760`. |
 | `documents[].scan_status` | string | yes |  | One of: `pending`, `clean`, `infected`, `error`. |
+| `documents[].is_revoked` | boolean | yes |  |  |
+| `documents[].revocation_reason` | string \| null | yes |  |  |
 | `documents[].updated_at` | string (date-time) | yes |  |  |
 
 **Example**
@@ -377,11 +496,11 @@ Truncated for length: `steps` shows 3 of 8 items.
 
 ## POST /v1/onboarding/request-live
 
-**Submit a sandbox workspace for live review**
+**Submit the saved live application for review**
 
 Operation ID: `requestLiveSending`. Tag: _none in contract_.
 
-Owner session and explicit workspace selection required. The workspace must be in sandbox and have all live prerequisites and current owner legal acceptances. This creates a pending-review request, it does not enable live sending.
+Compatibility route for an owner with a saved application. Applies the same readiness checks as the live application submission endpoint.
 
 **Auth:** Session token (`Authorization: Bearer sess_...`).
 
@@ -391,26 +510,26 @@ Owner session and explicit workspace selection required. The workspace must be i
 | --- | --- | --- | --- | --- | --- |
 | `X-Workspace-ID` | header | string (uuid) | no |  | Required with a session bearer token. Must identify an undeleted workspace where the active user is a member. API keys use their own workspace and ignore this header. |
 
-**Request body:** none.
+**Request body** (`application/json`, optional)
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `remediation_note` | [LiveRemediationNote](schemas.md#liveremediationnote) | no |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
 
 **Responses**
 
 | Status | Description | Body |
 | --- | --- | --- |
-| `202` | Workspace submitted for review. | `application/json`: see fields below |
+| `200` | Existing submission replay | `application/json`: [LiveApplication](schemas.md#liveapplication) |
+| `202` | Submitted for review | `application/json`: [LiveApplication](schemas.md#liveapplication) |
 | `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `409` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `422` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
-
-Response `202` fields:
-
-| Field | Type | Required | Default | Notes |
-| --- | --- | --- | --- | --- |
-| `workspace_id` | string (uuid) | yes |  |  |
-| `live_status` | string | yes |  | One of: `pending_review`. |
 
 **Example**
 
@@ -433,6 +552,65 @@ Response `422` (`application/problem+json`):
 ```
 
 Going live needs every onboarding step to be complete, including a verified email address. Until then the request is refused like this.
+
+## GET /v1/onboarding/developer-live
+
+**Read the developer live gate**
+
+Operation ID: `getDeveloperLive`. Tag: _none in contract_.
+
+Any workspace member may read it. A developer can send live without a business review once four things are true: a verified email, an authenticator app (two-factor authentication), accepted terms and a funded wallet. Until a business is approved, the workspace sends as a shared sender ID (OPENSMS or TextSMS). There is no workspace-wide daily or per-minute message cap, so the response has no limits object. The abuse limits that apply to every workspace still apply: per recipient number, 5 messages per hour and 20 per day by default, and a per API key request rate. Exceeding them returns 429 with Retry-After.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `X-Workspace-ID` | header | string (uuid) | yes |  | Required for session-authenticated business profile operations. Must identify an undeleted workspace where the active user is a member. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Gate state. | `application/json`: [DeveloperLiveState](schemas.md#developerlivestate) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+## POST /v1/onboarding/developer-live
+
+**Turn on live sending for a developer workspace**
+
+Operation ID: `enableDeveloperLive`. Tag: _none in contract_.
+
+Owner only. The workspace must be in sandbox and all four requirements must hold (otherwise 422 prerequisites_not_met, with the missing items in the detail). There is no review step: on success the workspace is live straight away and sends as OPENSMS or TextSMS. Own sender IDs still need an approved business. The body is empty (an empty object is accepted).
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `X-Workspace-ID` | header | string (uuid) | yes |  | Required for session-authenticated business profile operations. Must identify an undeleted workspace where the active user is a member. |
+
+**Request body** (`application/json`, optional)
+
+Type: object.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Live sending is on. | `application/json`: [DeveloperLiveState](schemas.md#developerlivestate) |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `409` | The workspace is not in sandbox (invalid_state). | `application/problem+json`: [Problem](schemas.md#problem) |
+| `422` | A requirement is missing (prerequisites_not_met). | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 
 ## GET /v1/onboarding/documents/{id}/download
 

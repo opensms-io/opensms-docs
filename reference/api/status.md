@@ -32,7 +32,7 @@ Operation ID: `getPublicStatus`. Tag: `Status`.
 
 | Status | Description | Body |
 | --- | --- | --- |
-| `200` | Current provider components and active incidents. | `application/json`: see fields below |
+| `200` | Current neutral service components and active incidents. Supplier names and identifiers are omitted. | `application/json`: see fields below |
 | `503` | A required dependency is unavailable. | `application/problem+json`: [Problem](schemas.md#problem) |
 
 Response `200` fields:

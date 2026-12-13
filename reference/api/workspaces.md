@@ -14,6 +14,7 @@ export OPENSMS_API=https://api.opensms.io
 
 | Method | Path | Summary |
 | --- | --- | --- |
+| PUT | [`/v1/workspace/spend-cap-reminders`](#put-v1workspacespend-cap-reminders) | Replace the spend cap reminder percentages |
 | GET | [`/v1/workspace`](#get-v1workspace) | Read the selected workspace settings |
 | PUT | [`/v1/workspace`](#put-v1workspace) | Update the workspace name |
 | GET | [`/v1/settings/retention`](#get-v1settingsretention) | Read owner-controlled retention policy |
@@ -30,6 +31,46 @@ export OPENSMS_API=https://api.opensms.io
 | POST | [`/v1/workspaces`](#post-v1workspaces) | Create a sandbox workspace and owner membership |
 | GET | [`/v1/settings/notifications`](#get-v1settingsnotifications) | Read owner-controlled notification defaults |
 | PUT | [`/v1/settings/notifications`](#put-v1settingsnotifications) | Set one owner-controlled notification default |
+
+## PUT /v1/workspace/spend-cap-reminders
+
+**Replace the spend cap reminder percentages**
+
+Operation ID: `putWorkspaceSpendCapReminders`. Tag: _none in contract_.
+
+Owner browser session only. The list replaces the stored set; percentages already stored keep their notified_at. Reminders are read back as spend_cap_reminders on GET /v1/workspace. Nothing sends them yet.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `X-Workspace-ID` | header | string (uuid) | no |  | Required with a session bearer token. Must identify an undeleted workspace where the active user is a member. API keys use their own workspace and ignore this header. |
+
+**Request body** (`application/json`, required)
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `percents` | array of integer | yes |  | Constraints: maxItems `5`, uniqueItems `true`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Stored reminders. | `application/json`: see fields below |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+Response `200` fields:
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `spend_cap_reminders` | array of [SpendCapReminder](schemas.md#spendcapreminder) | yes |  |  |
 
 ## GET /v1/workspace
 

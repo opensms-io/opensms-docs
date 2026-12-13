@@ -4,7 +4,7 @@
 
 Check, quote, draft, register and manage alphanumeric and numeric sender IDs. For developers automating sender ID registration.
 
-**Supporting documents (served, but not in the contract).** `POST /v1/sender-ids` needs the IDs of three uploaded documents, one of each kind `certificate`, `signatory-id` and `authorization`. They are uploaded with `POST /v1/sender-documents`, which is not yet in the OpenAPI contract. It takes a session token with `X-Workspace-ID` and `X-Environment` (owner or admin only; API keys are refused with 401), and a `multipart/form-data` body with one `kind` field, one `file` (PDF, PNG or JPEG, at most 10 MiB) and an optional `replaces_document_id`. It answers `201` with `id`, `kind`, `filename`, `content_type`, `size`, `scan_status`, `review_status`, `version`, `is_current` and `created_at`. A document still `pending` its malware scan is accepted for registration. `GET /v1/sender-documents` lists the workspace's documents and `GET /v1/sender-documents/{id}/download` returns one once its scan is `clean`. The registration example below was captured after uploading three documents this way.
+For sender evidence and supporting documents, see [Business profiles](business-profiles.md).
 
 Back to the [API reference index](README.md). Shared shapes are in [Schemas](schemas.md); conventions (auth headers, errors, pagination, idempotency) are in the [index](README.md#conventions).
 
@@ -16,13 +16,13 @@ export OPENSMS_API=https://api.opensms.io
 
 | Method | Path | Summary |
 | --- | --- | --- |
-| GET | [`/v1/sender-ids/check`](#get-v1sender-idscheck) | Check sender ID format, workspace duplicate and reserved identity |
+| GET | [`/v1/sender-ids/check`](#get-v1sender-idscheck) | Check sender ID format, workspace duplicate and protected identity |
 | GET | [`/v1/sender-id-drafts`](#get-v1sender-id-drafts) | List workspace sender application drafts |
 | POST | [`/v1/sender-id-drafts`](#post-v1sender-id-drafts) | Save or reopen a sender application draft |
 | GET | [`/v1/sender-id-drafts/{id}`](#get-v1sender-id-draftsid) |  |
 | PATCH | [`/v1/sender-id-drafts/{id}`](#patch-v1sender-id-draftsid) |  |
 | DELETE | [`/v1/sender-id-drafts/{id}`](#delete-v1sender-id-draftsid) |  |
-| GET | [`/v1/sender-ids/quote`](#get-v1sender-idsquote) | Quote current provider registration fees for selected markets |
+| GET | [`/v1/sender-ids/quote`](#get-v1sender-idsquote) | Quote current registration fees for selected markets |
 | GET | [`/v1/sender-ids`](#get-v1sender-ids) | List sender-ids |
 | POST | [`/v1/sender-ids`](#post-v1sender-ids) | Request sender ID |
 | GET | [`/v1/sender-ids/{id}`](#get-v1sender-idsid) | Read sender ID |
@@ -31,11 +31,11 @@ export OPENSMS_API=https://api.opensms.io
 
 ## GET /v1/sender-ids/check
 
-**Check sender ID format, workspace duplicate and reserved identity**
+**Check sender ID format, workspace duplicate and protected identity**
 
 Operation ID: `checkSenderIdAvailability`. Tag: _none in contract_.
 
-Advisory check only. POST rechecks server-side. Reserved names are exact matches ignoring case and punctuation.
+Advisory check only. POST rechecks server-side. A value is 3 to 11 characters from letters, digits, hyphens and spaces (SMS is valid, a 2 character value is not), or 3 to 15 digits for a numeric sender. OPENSMS, TextSMS and SMSINFO are reserved by the platform and never requestable. Protected names are exact matches ignoring case and punctuation. available remains false for protected names. Exact non-platform matches are requestable but require request-specific authorization review; platform-owned names are not requestable.
 
 **Auth:** Session token (`Authorization: Bearer sess_...`), or API key with scope `senders:manage`.
 
@@ -67,6 +67,9 @@ Response `200` fields:
 | `valid` | boolean | yes |  |  |
 | `available` | boolean | yes |  |  |
 | `reserved` | boolean | yes |  |  |
+| `requestable` | boolean | yes |  | False for platform-owned sender names. True for exact non-platform protected names |
+| `manual_review_required` | boolean | yes |  |  |
+| `category` | string | yes |  | One of: ``, `financial`, `telecom`, `government`, `platform`, `other`. |
 | `reason` | string | yes |  |  |
 
 **Example**
@@ -1014,7 +1017,7 @@ _Empty body._
 
 ## GET /v1/sender-ids/quote
 
-**Quote current provider registration fees for selected markets**
+**Quote current registration fees for selected markets**
 
 Operation ID: `quoteSenderIdRegistration`. Tag: _none in contract_.
 
@@ -1034,7 +1037,7 @@ Operation ID: `quoteSenderIdRegistration`. Tag: _none in contract_.
 
 | Status | Description | Body |
 | --- | --- | --- |
-| `200` | Current provider route and fee quote | `application/json`: [SenderIdFeeQuote](schemas.md#senderidfeequote) |
+| `200` | Current fee quote by market. Supplier identities are not exposed. | `application/json`: [SenderIdFeeQuote](schemas.md#senderidfeequote) |
 | `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
@@ -1366,18 +1369,20 @@ Response `201` fields:
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `id` | string (uuid) | no |  |  |
-| `value` | string | no |  |  |
-| `kind` | string | no |  |  |
-| `countries` | array of string | no |  | Requested markets Constraints: items pattern `^[A-Z]{2}$`. |
+| `id` | string (uuid) | yes |  |  |
+| `value` | string | yes |  |  |
+| `kind` | string | yes |  |  |
+| `countries` | array of string | yes |  | Requested markets Constraints: items pattern `^[A-Z]{2}$`. |
 | `use_case` | string | no |  |  |
 | `sample_message` | string | no |  |  |
-| `status` | string | no |  |  |
-| `rejection_reason` | string | no |  |  |
-| `restricted` | boolean | no |  |  |
+| `status` | string | yes |  |  |
+| `rejection_reason` | string | no |  | OpenSMS-authored review guidance. Supplier-authored registration rejection text is normalized separately. |
+| `restricted` | boolean | yes |  |  |
 | `restriction_reason` | string | no |  |  |
-| `created_at` | string (date-time) | no |  |  |
-| `registrations` | array of object | no |  |  |
+| `restriction_reviews` | array of [SenderNameRestrictionReview](schemas.md#sendernamerestrictionreview) | yes |  |  |
+| `created_at` | string (date-time) | yes |  |  |
+| `workflow` | [SenderIdWorkflow](schemas.md#senderidworkflow) | yes |  |  |
+| `registrations` | array of [SenderIdRegistration](schemas.md#senderidregistration) | no |  |  |
 
 **Example**
 
@@ -1679,18 +1684,20 @@ Response `200` fields:
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `id` | string (uuid) | no |  |  |
-| `value` | string | no |  |  |
-| `kind` | string | no |  |  |
-| `countries` | array of string | no |  | Requested markets Constraints: items pattern `^[A-Z]{2}$`. |
+| `id` | string (uuid) | yes |  |  |
+| `value` | string | yes |  |  |
+| `kind` | string | yes |  |  |
+| `countries` | array of string | yes |  | Requested markets Constraints: items pattern `^[A-Z]{2}$`. |
 | `use_case` | string | no |  |  |
 | `sample_message` | string | no |  |  |
-| `status` | string | no |  |  |
-| `rejection_reason` | string | no |  |  |
-| `restricted` | boolean | no |  |  |
+| `status` | string | yes |  |  |
+| `rejection_reason` | string | no |  | OpenSMS-authored review guidance. Supplier-authored registration rejection text is normalized separately. |
+| `restricted` | boolean | yes |  |  |
 | `restriction_reason` | string | no |  |  |
-| `created_at` | string (date-time) | no |  |  |
-| `registrations` | array of object | no |  |  |
+| `restriction_reviews` | array of [SenderNameRestrictionReview](schemas.md#sendernamerestrictionreview) | yes |  |  |
+| `created_at` | string (date-time) | yes |  |  |
+| `workflow` | [SenderIdWorkflow](schemas.md#senderidworkflow) | yes |  |  |
+| `registrations` | array of [SenderIdRegistration](schemas.md#senderidregistration) | no |  |  |
 
 **Example**
 

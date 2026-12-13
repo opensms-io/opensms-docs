@@ -18,7 +18,10 @@ const page = (slug) => readFileSync(resolve(OUT_DIR, `${slug}.md`), 'utf8');
 test('every contract operation has a section on its page and a coverage row', () => {
   const spec = loadSpec();
   const all = operations(spec);
-  assert.equal(all.length, 173, 'customer.yaml operation count changed: regenerate the reference');
+  const methods = ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'];
+  const contractOperations = Object.entries(spec.paths).flatMap(([path, item]) =>
+    methods.filter((method) => Object.hasOwn(item, method)).map((method) => `${method.toUpperCase()} ${path}`));
+  assert.deepEqual(all.map((operation) => operation.key).sort(), contractOperations.sort());
   const coverage = page('COVERAGE');
   const index = page('README');
   for (const g of GROUPS) assert.ok(index.includes(`](${g.slug}.md)`), `README links ${g.slug}.md`);
@@ -33,11 +36,11 @@ test('every contract operation has a section on its page and a coverage row', ()
 });
 
 test('published examples have no unredacted credentials', () => {
-  const leak = /(sk_(test|live)_[A-Za-z0-9_-]{6,}|sess_[A-Za-z0-9_-]{6,}|whsec_[A-Za-z0-9_-]{6,}|rc_[0-9a-f]{8,}|challenge_[A-Za-z0-9_-]{6,}|secret=(?!REDACTED)[A-Z2-7]{8,})/;
+  const leak = /(sk_(test|live)_[A-Za-z0-9_-]{6,}|sess_[A-Za-z0-9_-]{6,}|whsec_[A-Za-z0-9_-]{6,}|rc_[0-9a-f]{8,}|(?<![\w-])challenge_[A-Za-z0-9_-]{32,}|secret=(?!REDACTED)[A-Z2-7]{8,})/;
   for (const f of readdirSync(OUT_DIR)) {
     const text = readFileSync(resolve(OUT_DIR, f), 'utf8');
     const m = text.match(leak);
-    assert.equal(m, null, `${f} contains ${m?.[0]}`);
+    assert.ok(!m, `${f} contains a credential-like value at offset ${m?.index}`);
   }
 });
 

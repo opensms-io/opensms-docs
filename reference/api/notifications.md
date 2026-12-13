@@ -2,7 +2,7 @@
 
 # Notifications
 
-The signed-in user's in-app notification inbox and personal notification preferences. Session tokens only.
+The signed-in user's in-app notification inbox and personal notification and milestone preferences. Session tokens only.
 
 Back to the [API reference index](README.md). Shared shapes are in [Schemas](schemas.md); conventions (auth headers, errors, pagination, idempotency) are in the [index](README.md#conventions).
 
@@ -14,10 +14,76 @@ export OPENSMS_API=https://api.opensms.io
 
 | Method | Path | Summary |
 | --- | --- | --- |
+| GET | [`/v1/milestones`](#get-v1milestones) | List authorized workspace or private personal milestones |
+| POST | [`/v1/milestones/{id}/ack`](#post-v1milestonesidack) | Idempotently acknowledge a visible award for this viewer |
 | GET | [`/v1/notifications`](#get-v1notifications) | List the signed-in user's notification inbox |
 | POST | [`/v1/notifications/{id}/read`](#post-v1notificationsidread) | Mark an owned notification read |
 | GET | [`/v1/me/notifications`](#get-v1menotifications) | List the signed-in user's notification preferences |
 | PUT | [`/v1/me/notifications`](#put-v1menotifications) | Set one signed-in user's notification preference |
+
+## GET /v1/milestones
+
+**List authorized workspace or private personal milestones**
+
+Operation ID: `listMilestones`. Tag: _none in contract_.
+
+Session only. Workspace selection is required for workspace scope. Finance and identity items are omitted entirely for unauthorized roles. Unearned IDs are stable catalog UUIDs, earned IDs are durable award UUIDs. Personal environment is null. Art key may be empty for quiet entries without artwork. Historical, acknowledged, stale, quiet or disabled reveals return revealed true. Progress only reflects provable retained sources; interactive login tracking begins at feature installation.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `scope` | query | string | no | `"workspace"` | One of: `workspace`, `personal`. |
+| `X-Workspace-ID` | header | string (uuid) | no |  | Required for workspace scope, ignored for personal scope. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Authorized catalog and viewer preferences | `application/json`: see fields below |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+Response `200` fields:
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `items` | array of [MilestoneItem](schemas.md#milestoneitem) | yes |  |  |
+| `preferences` | [MilestonePreferences](schemas.md#milestonepreferences) | yes |  |  |
+
+## POST /v1/milestones/{id}/ack
+
+**Idempotently acknowledge a visible award for this viewer**
+
+Operation ID: `acknowledgeMilestone`. Tag: _none in contract_.
+
+Session only. No scope query is required. Personal ownership is inferred from the award. Workspace awards require the selected workspace and current permission. Unearned catalog IDs and inaccessible awards return 404. Acknowledgement never earns an award.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | yes |  |  |
+| `X-Workspace-ID` | header | string (uuid) | no |  | Required only for workspace awards. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `204` | Acknowledged, including repeated acknowledgements | No body |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `404` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 
 ## GET /v1/notifications
 

@@ -6,7 +6,7 @@ Every named schema in the customer contract (`components.schemas` in the OpenAPI
 
 Back to the [API reference index](README.md).
 
-[AdminRoleHint](#adminrolehint), [AnalyticsOverview](#analyticsoverview), [AssignNumberRequest](#assignnumberrequest), [AutoTopupSettings](#autotopupsettings), [Batch](#batch), [BatchInput](#batchinput), [BatchItem](#batchitem), [BatchStop](#batchstop), [Code](#code), [CompanyDetails](#companydetails), [CompanyDetailsSubmission](#companydetailssubmission), [CompleteLoginChallenge](#completeloginchallenge), [ComplianceContentRule](#compliancecontentrule), [ComplianceCountry](#compliancecountry), [ComplianceQuietHours](#compliancequiethours), [ContentRule](#contentrule), [CreateMessageRequest](#createmessagerequest), [Credentials](#credentials), [CustomerWorkspace](#customerworkspace), [DeletionCancelled](#deletioncancelled), [DimensionRow](#dimensionrow), [DimensionRows](#dimensionrows), [EmailVerified](#emailverified), [ExportStatus](#exportstatus), [InAppNotification](#inappnotification), [InboundListItem](#inboundlistitem), [InboundListItemPage](#inboundlistitempage), [InboundNumberRule](#inboundnumberrule), [InboundNumberRulePage](#inboundnumberrulepage), [InboundNumberRuleRequest](#inboundnumberrulerequest), [KeyListItem](#keylistitem), [KeyListItemPage](#keylistitempage), [KeyScope](#keyscope), [LoginChallenge](#loginchallenge), [LookupOperation](#lookupoperation), [LookupQuote](#lookupquote), [ManualTopupSubmission](#manualtopupsubmission), [Message](#message), [MessageAttempt](#messageattempt), [MessageBilling](#messagebilling), [NotificationPreference](#notificationpreference), [Number](#number), [NumberPage](#numberpage), [OnboardingDocumentSubmission](#onboardingdocumentsubmission), [OTPResponse](#otpresponse), [OTPVerification](#otpverification), [PricingBook](#pricingbook), [PricingEntry](#pricingentry), [Problem](#problem), [ReceivedInvitation](#receivedinvitation), [SandboxMessage](#sandboxmessage), [SandboxWalletCredit](#sandboxwalletcredit), [SenderIdCreateRequest](#senderidcreaterequest), [SenderIdDraft](#senderiddraft), [SenderIdDraftInput](#senderiddraftinput), [SenderIdDraftPage](#senderiddraftpage), [SenderIdDraftPatch](#senderiddraftpatch), [SenderIdFeeQuote](#senderidfeequote), [SenderIdListItem](#senderidlistitem), [SenderIdListItemPage](#senderidlistitempage), [SendOTPRequest](#sendotprequest), [Session](#session), [SessionSummary](#sessionsummary), [SignupRequest](#signuprequest), [SMSTemplate](#smstemplate), [SMSTemplateInput](#smstemplateinput), [SuppressionImportResult](#suppressionimportresult), [SuppressionListItem](#suppressionlistitem), [SuppressionListItemPage](#suppressionlistitempage), [TimeSeriesRow](#timeseriesrow), [TimeSeriesRows](#timeseriesrows), [TwoFactorEnabled](#twofactorenabled), [TwoFactorSetup](#twofactorsetup), [TwoFactorValid](#twofactorvalid), [ValidationReport](#validationreport), [ValidationRow](#validationrow), [VerificationEmailAccepted](#verificationemailaccepted), [VerifyOTPRequest](#verifyotprequest), [WalletBalance](#walletbalance), [WalletBalanceCollection](#walletbalancecollection), [WalletLedgerCollection](#walletledgercollection), [WalletLedgerEntry](#walletledgerentry), [WalletTopupInitialization](#wallettopupinitialization), [Webhook](#webhook), [WebhookDelivery](#webhookdelivery), [WebhookPage](#webhookpage), [WebhookRequest](#webhookrequest), [WorkspaceMembership](#workspacemembership)
+[AdminRoleHint](#adminrolehint), [AnalyticsOverview](#analyticsoverview), [AssignNumberRequest](#assignnumberrequest), [AutoTopupSettings](#autotopupsettings), [Batch](#batch), [BatchInput](#batchinput), [BatchItem](#batchitem), [BatchStop](#batchstop), [BusinessAuthorityCreate](#businessauthoritycreate), [BusinessAuthorityRevision](#businessauthorityrevision), [BusinessAuthorityRevisionPage](#businessauthorityrevisionpage), [BusinessAuthorityRevoke](#businessauthorityrevoke), [BusinessAuthorityUpdate](#businessauthorityupdate), [BusinessProfile](#businessprofile), [BusinessProfileCreate](#businessprofilecreate), [BusinessProfileDocument](#businessprofiledocument), [BusinessProfileDocumentPage](#businessprofiledocumentpage), [BusinessProfileEvidenceAttach](#businessprofileevidenceattach), [BusinessProfileEvidenceCreated](#businessprofileevidencecreated), [BusinessProfileEvidenceImpact](#businessprofileevidenceimpact), [BusinessProfileEvidenceLink](#businessprofileevidencelink), [BusinessProfileEvidencePage](#businessprofileevidencepage), [BusinessProfileImpact](#businessprofileimpact), [BusinessProfileLifecycleRequest](#businessprofilelifecyclerequest), [BusinessProfileLifecycleResult](#businessprofilelifecycleresult), [BusinessProfilePage](#businessprofilepage), [BusinessProfileRevision](#businessprofilerevision), [BusinessProfileRevisionPage](#businessprofilerevisionpage), [BusinessProfileUpdate](#businessprofileupdate), [BusinessProfileVersionRequest](#businessprofileversionrequest), [BusinessSignatory](#businesssignatory), [BusinessSignatoryPage](#businesssignatorypage), [Code](#code), [CompanyDetails](#companydetails), [CompanyDetailsSubmission](#companydetailssubmission), [CompleteLoginChallenge](#completeloginchallenge), [ComplianceContentRule](#compliancecontentrule), [ComplianceCountry](#compliancecountry), [ComplianceQuietHours](#compliancequiethours), [ContactGroupSend](#contactgroupsend), [ContentRule](#contentrule), [CreateMessageRequest](#createmessagerequest), [Credentials](#credentials), [CustomerPayment](#customerpayment), [CustomerPaymentPage](#customerpaymentpage), [CustomerPaymentStatus](#customerpaymentstatus), [CustomerWorkspace](#customerworkspace), [DeletionCancelled](#deletioncancelled), [DeveloperLiveState](#developerlivestate), [DimensionRow](#dimensionrow), [DimensionRows](#dimensionrows), [EmailVerified](#emailverified), [ExportStatus](#exportstatus), [InAppNotification](#inappnotification), [InboundListItem](#inboundlistitem), [InboundListItemPage](#inboundlistitempage), [InboundNumberRule](#inboundnumberrule), [InboundNumberRulePage](#inboundnumberrulepage), [InboundNumberRuleRequest](#inboundnumberrulerequest), [KeyListItem](#keylistitem), [KeyListItemPage](#keylistitempage), [KeyScope](#keyscope), [LiveApplication](#liveapplication), [LiveApplicationBlocker](#liveapplicationblocker), [LiveApplicationDraft](#liveapplicationdraft), [LiveApplicationEvidenceSnapshot](#liveapplicationevidencesnapshot), [LiveApplicationProjectSnapshot](#liveapplicationprojectsnapshot), [LiveApplicationRequirements](#liveapplicationrequirements), [LiveApplicationSecurityMember](#liveapplicationsecuritymember), [LiveApplicationSecuritySnapshot](#liveapplicationsecuritysnapshot), [LiveApplicationState](#liveapplicationstate), [LiveRemediationNote](#liveremediationnote), [LoginChallenge](#loginchallenge), [LookupOperation](#lookupoperation), [LookupQuote](#lookupquote), [ManualTopupSubmission](#manualtopupsubmission), [McpScope](#mcpscope), [Message](#message), [MessageAttempt](#messageattempt), [MessageBilling](#messagebilling), [MessageQuote](#messagequote), [MessageQuoteRequest](#messagequoterequest), [MilestoneItem](#milestoneitem), [MilestonePreferences](#milestonepreferences), [NotificationPreference](#notificationpreference), [Number](#number), [NumberPage](#numberpage), [OAuthClient](#oauthclient), [OAuthClientRegistration](#oauthclientregistration), [OAuthClientView](#oauthclientview), [OAuthConsentApproval](#oauthconsentapproval), [OAuthConsentView](#oauthconsentview), [OAuthErrorBody](#oautherrorbody), [OAuthGrant](#oauthgrant), [OAuthGrantActivity](#oauthgrantactivity), [OAuthGrantSummary](#oauthgrantsummary), [OAuthProtectedResourceMetadata](#oauthprotectedresourcemetadata), [OAuthRedirect](#oauthredirect), [OAuthScopeInfo](#oauthscopeinfo), [OAuthServerMetadata](#oauthservermetadata), [OAuthTokenResponse](#oauthtokenresponse), [OnboardingDocumentSubmission](#onboardingdocumentsubmission), [OTPResponse](#otpresponse), [OTPVerification](#otpverification), [PhoneVerificationChallenge](#phoneverificationchallenge), [PhoneVerificationRequest](#phoneverificationrequest), [PhoneVerificationResult](#phoneverificationresult), [PhoneVerificationSendRequest](#phoneverificationsendrequest), [PricingBook](#pricingbook), [PricingEntry](#pricingentry), [PrimaryBusinessSelection](#primarybusinessselection), [PrimaryBusinessSelectionRequest](#primarybusinessselectionrequest), [Problem](#problem), [QuietHours](#quiethours), [ReceivedInvitation](#receivedinvitation), [SandboxMessage](#sandboxmessage), [SandboxWalletCredit](#sandboxwalletcredit), [SenderBusinessApplication](#senderbusinessapplication), [SenderBusinessApplicationInput](#senderbusinessapplicationinput), [SenderBusinessApplicationRevision](#senderbusinessapplicationrevision), [SenderBusinessApplicationSubmit](#senderbusinessapplicationsubmit), [SenderBusinessEvidenceSelection](#senderbusinessevidenceselection), [SenderBusinessFeeTotal](#senderbusinessfeetotal), [SenderBusinessMarket](#senderbusinessmarket), [SenderBusinessMarketRequirement](#senderbusinessmarketrequirement), [SenderBusinessRegistrationQuote](#senderbusinessregistrationquote), [SenderBusinessRegistrationRequest](#senderbusinessregistrationrequest), [SenderBusinessRegistrationResult](#senderbusinessregistrationresult), [SenderBusinessRequirements](#senderbusinessrequirements), [SenderDocument](#senderdocument), [SenderDocumentKind](#senderdocumentkind), [SenderIdCreateRequest](#senderidcreaterequest), [SenderIdDraft](#senderiddraft), [SenderIdDraftInput](#senderiddraftinput), [SenderIdDraftPage](#senderiddraftpage), [SenderIdDraftPatch](#senderiddraftpatch), [SenderIdFeeQuote](#senderidfeequote), [SenderIdListItem](#senderidlistitem), [SenderIdListItemPage](#senderidlistitempage), [SenderIdRegistration](#senderidregistration), [SenderIdWorkflow](#senderidworkflow), [SenderNameRestrictionReview](#sendernamerestrictionreview), [SendOTPRequest](#sendotprequest), [Session](#session), [SessionSummary](#sessionsummary), [SignupRequest](#signuprequest), [SMSTemplate](#smstemplate), [SMSTemplateInput](#smstemplateinput), [SocialAuthenticated](#socialauthenticated), [SocialAuthResult](#socialauthresult), [SocialCallbackRequest](#socialcallbackrequest), [SocialCallbackResult](#socialcallbackresult), [SocialCountryRequired](#socialcountryrequired), [SocialLinkConfirmationRequired](#sociallinkconfirmationrequired), [SocialLinkTokenRequest](#sociallinktokenrequest), [SocialProvidersResponse](#socialprovidersresponse), [SocialSignupCompleteRequest](#socialsignupcompleterequest), [SocialStartRequest](#socialstartrequest), [SocialStartResponse](#socialstartresponse), [SocialTwoFactorRequired](#socialtwofactorrequired), [SpendCapReminder](#spendcapreminder), [SuppressionImportResult](#suppressionimportresult), [SuppressionListItem](#suppressionlistitem), [SuppressionListItemPage](#suppressionlistitempage), [TimeSeriesRow](#timeseriesrow), [TimeSeriesRows](#timeseriesrows), [TwoFactorEnabled](#twofactorenabled), [TwoFactorSetup](#twofactorsetup), [TwoFactorValid](#twofactorvalid), [ValidationReport](#validationreport), [ValidationRow](#validationrow), [VerificationEmailAccepted](#verificationemailaccepted), [VerifyOTPRequest](#verifyotprequest), [WalletBalance](#walletbalance), [WalletBalanceCollection](#walletbalancecollection), [WalletLedgerCollection](#walletledgercollection), [WalletLedgerEntry](#walletledgerentry), [WalletTopupInitialization](#wallettopupinitialization), [Webhook](#webhook), [WebhookDelivery](#webhookdelivery), [WebhookPage](#webhookpage), [WebhookRequest](#webhookrequest), [WorkspaceFeatures](#workspacefeatures), [WorkspaceMembership](#workspacemembership)
 
 ## AdminRoleHint
 
@@ -95,6 +95,305 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `status` | string | no |  | One of: `stopped`. |
 | `cancelled` | integer | no |  |  |
 
+## BusinessAuthorityCreate
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `full_name` | string | yes |  | Constraints: minLength `1`, maxLength `200`. |
+| `title` | string | no |  | Constraints: maxLength `100`. |
+| `permitted_actions` | array of string | yes |  | One of: `profile_submission`, `sender_authorization`, `fee_acceptance`. Constraints: minItems `1`, maxItems `3`, uniqueItems `true`. |
+| `effective_from` | string (date) | yes |  |  |
+| `effective_until` | string (date) \| null | no |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## BusinessAuthorityRevision
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `revision` | integer | yes |  | Constraints: minimum `1`. |
+| `full_name` | string | yes |  |  |
+| `title` | string | yes |  |  |
+| `permitted_actions` | array of string | yes |  | One of: `profile_submission`, `sender_authorization`, `fee_acceptance`. Constraints: minItems `1`, maxItems `3`, uniqueItems `true`. |
+| `effective_from` | string (date) | yes |  |  |
+| `effective_until` | string (date) \| null | yes |  |  |
+| `review_status` | string | yes |  | One of: `draft`, `submitted`, `in_review`, `changes_requested`, `approved`, `rejected`. |
+| `version` | integer | yes |  | Constraints: minimum `1`. |
+| `created_by` | string (uuid) \| null | yes |  |  |
+| `submitted_at` | string (date-time) \| null | yes |  |  |
+| `reviewed_by` | string (uuid) \| null | yes |  |  |
+| `reviewed_at` | string (date-time) \| null | yes |  |  |
+| `review_reason` | string \| null | yes |  |  |
+| `revoked_at` | string (date-time) \| null | yes |  |  |
+| `revoked_by` | string (uuid) \| null | yes |  | Admin reviewer ID when an admin revokes. |
+| `revoked_by_user` | string (uuid) \| null | yes |  | Customer owner/admin user ID when a customer revokes. |
+| `revocation_reason` | string \| null | yes |  |  |
+| `created_at` | string (date-time) | yes |  |  |
+| `updated_at` | string (date-time) | yes |  |  |
+
+## BusinessAuthorityRevisionPage
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `items` | array of [BusinessAuthorityRevision](#businessauthorityrevision) | yes |  |  |
+| `next_cursor` | string \| null | yes |  |  |
+
+## BusinessAuthorityRevoke
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `version` | integer | yes |  | Constraints: minimum `1`. |
+| `reason` | string | yes |  | Constraints: minLength `1`, maxLength `1000`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## BusinessAuthorityUpdate
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `version` | integer | yes |  | Constraints: minimum `1`. |
+| `full_name` | string | no |  | Constraints: minLength `1`, maxLength `200`. |
+| `title` | string | no |  | Constraints: maxLength `100`. |
+| `permitted_actions` | array of string | no |  | One of: `profile_submission`, `sender_authorization`, `fee_acceptance`. Constraints: minItems `1`, maxItems `3`, uniqueItems `true`. |
+| `effective_from` | string (date) | no |  |  |
+| `effective_until` | string (date) \| null | no |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+Object constraints: minProperties `2`.
+
+## BusinessProfile
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `workspace_id` | string (uuid) | yes |  |  |
+| `lifecycle` | string | yes |  | One of: `active`, `suspended`, `archived`. |
+| `version` | integer | yes |  | Constraints: minimum `1`. |
+| `created_at` | string (date-time) | yes |  |  |
+| `updated_at` | string (date-time) | yes |  |  |
+| `approved_revision` | [BusinessProfileRevision](#businessprofilerevision) or null | yes |  |  |
+| `pending_revision` | [BusinessProfileRevision](#businessprofilerevision) or null | yes |  |  |
+| `eligibility` | object | yes |  | can_submit reflects server checks for complete draft identity and required clean, valid evidence. can_dispatch remains false until provider dispatch integration. Clients must not infer permission from lifecycle alone. |
+| `eligibility.can_submit` | boolean | yes |  |  |
+| `eligibility.can_dispatch` | boolean | yes |  |  |
+| `blockers` | array of object | yes |  |  |
+| `blockers[].code` | string | yes |  |  |
+| `blockers[].detail` | string | yes |  |  |
+
+## BusinessProfileCreate
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `identity_type` | string | no |  | One of: `individual`, `registered_business`, `company`. |
+| `allow_name_match` | boolean | no | `false` | Set only after confirming that a matching name belongs to a different person or business. |
+| `legal_name` | string | yes |  | Constraints: minLength `1`, maxLength `200`. |
+| `incorporation_country` | string | no |  | Constraints: pattern `^[A-Z]{2}$`. |
+| `registration_number` | string | no |  | Constraints: maxLength `100`. |
+| `registered_address` | string | no |  | Constraints: maxLength `1000`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## BusinessProfileDocument
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `profile_id` | string (uuid) | yes |  |  |
+| `kind` | string | yes |  | One of: `incorporation`, `registered_address`, `director_identity`, `signatory_identity`. |
+| `filename` | string | yes |  |  |
+| `content_type` | string | yes |  | One of: `application/pdf`, `image/png`, `image/jpeg`. |
+| `size` | integer | yes |  | Constraints: minimum `1`, maximum `10485760`. |
+| `version` | integer | yes |  | Constraints: minimum `1`. |
+| `supersedes_id` | string (uuid) \| null | yes |  |  |
+| `scan_status` | string | yes |  | One of: `pending`, `clean`, `infected`, `error`. |
+| `is_revoked` | boolean | yes |  |  |
+| `revocation_reason` | string \| null | yes |  |  |
+| `created_at` | string (date-time) | yes |  |  |
+
+## BusinessProfileDocumentPage
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `items` | array of [BusinessProfileDocument](#businessprofiledocument) | yes |  |  |
+| `next_cursor` | string \| null | yes |  |  |
+
+## BusinessProfileEvidenceAttach
+
+Supply exactly one of sender_document_id, onboarding_document_id or profile_document_id. signatory_identity additionally requires authority_revision_id. Profile document kind must match purpose. registered_address and director_identity can use matching onboarding or profile document kinds.
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `version` | integer | yes |  | Current draft revision concurrency token. Constraints: minimum `1`. |
+| `purpose` | string | yes |  | One of: `incorporation`, `registered_address`, `director_identity`, `signatory_identity`. |
+| `authority_revision_id` | string (uuid) | no |  |  |
+| `sender_document_id` | string (uuid) | no |  |  |
+| `onboarding_document_id` | string (uuid) | no |  |  |
+| `profile_document_id` | string (uuid) | no |  |  |
+| `valid_until` | string (date) | no |  | Optional current or future expiration date. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+Object constraints: oneOf `[{"required":["sender_document_id"]},{"required":["onboarding_document_id"]},{"required":["profile_document_id"]}]`.
+
+## BusinessProfileEvidenceCreated
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `evidence` | [BusinessProfileEvidenceLink](#businessprofileevidencelink) | yes |  |  |
+| `revision_version` | integer | yes |  | Constraints: minimum `2`. |
+
+## BusinessProfileEvidenceImpact
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `profile_id` | string (uuid) | yes |  |  |
+| `revision_id` | string (uuid) | yes |  |  |
+| `evidence_link_id` | string (uuid) | yes |  |  |
+| `purpose` | string | yes |  | One of: `incorporation`, `registered_address`, `director_identity`, `signatory_identity`. |
+| `valid_until` | string (date) \| null | yes |  |  |
+| `latest_decision` | string \| null | yes |  | One of: `approved`, `rejected`, `revoked`, `null`. |
+| `primary_selected` | boolean | yes |  |  |
+| `sender_application_ids` | array of string (uuid) | yes |  |  |
+| `sender_application_revision_ids` | array of string (uuid) | yes |  |  |
+| `bound_sender_ids` | array of string (uuid) | yes |  |  |
+
+## BusinessProfileEvidenceLink
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `purpose` | string | yes |  | One of: `incorporation`, `registered_address`, `director_identity`, `signatory_identity`. |
+| `authority_revision_id` | string (uuid) | no |  |  |
+| `sender_document_id` | string (uuid) | no |  |  |
+| `onboarding_document_id` | string (uuid) | no |  |  |
+| `profile_document_id` | string (uuid) | no |  |  |
+| `carried_from_link_id` | string (uuid) | no |  | Prior revision link copied into this draft without carrying a manual review decision. |
+| `document_id` | string (uuid) | yes |  |  |
+| `document_kind` | string | yes |  |  |
+| `filename` | string | yes |  |  |
+| `document_version` | integer | yes |  | Constraints: minimum `1`. |
+| `scan_status` | string | yes |  | One of: `pending`, `clean`, `infected`, `error`. |
+| `document_review_status` | string | yes |  | One of: `pending`, `approved`, `rejected`. |
+| `evidence_review_status` | string | yes |  | One of: `pending`, `approved`, `rejected`, `revoked`. |
+| `evidence_review_reason` | string | yes |  | Empty until a reviewer supplies a reason. |
+| `document_review_reason` | string | yes |  | Empty until a reviewer supplies a reason. |
+| `is_current_document_version` | boolean | yes |  | False means a newer version exists; it does not revoke this linked version. |
+| `valid_until` | string (date) | no |  |  |
+| `is_expired` | boolean | yes |  |  |
+| `created_at` | string (date-time) | yes |  |  |
+
+## BusinessProfileEvidencePage
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `items` | array of [BusinessProfileEvidenceLink](#businessprofileevidencelink) | yes |  |  |
+| `next_cursor` | string \| null | yes |  |  |
+| `revision_version` | integer | yes |  | Constraints: minimum `1`. |
+
+## BusinessProfileImpact
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `profile_id` | string (uuid) | yes |  |  |
+| `workspace_id` | string (uuid) | yes |  |  |
+| `primary_selected` | boolean | yes |  |  |
+| `sender_application_ids` | array of string (uuid) | yes |  |  |
+| `bound_sender_ids` | array of string (uuid) | yes |  |  |
+
+## BusinessProfileLifecycleRequest
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `version` | integer | yes |  | Constraints: minimum `1`. |
+| `reason` | string | yes |  | Constraints: minLength `5`, maxLength `1000`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## BusinessProfileLifecycleResult
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `lifecycle` | string | yes |  | One of: `archived`, `suspended`. |
+| `version` | integer | yes |  | Constraints: minimum `2`. |
+| `impact` | [BusinessProfileImpact](#businessprofileimpact) | yes |  |  |
+
+## BusinessProfilePage
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `items` | array of [BusinessProfile](#businessprofile) | yes |  |  |
+| `next_cursor` | string \| null | yes |  |  |
+
+## BusinessProfileRevision
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `revision` | integer | yes |  | Constraints: minimum `1`. |
+| `identity_type` | string | no |  | One of: `individual`, `registered_business`, `company`. |
+| `legal_name` | string | yes |  |  |
+| `incorporation_country` | string \| null | yes |  |  |
+| `registration_number` | string | yes |  |  |
+| `registered_address` | string | yes |  |  |
+| `review_status` | string | yes |  | One of: `draft`, `submitted`, `in_review`, `changes_requested`, `approved`, `rejected`, `withdrawn`. |
+| `version` | integer | yes |  | Constraints: minimum `1`. |
+| `created_at` | string (date-time) | yes |  |  |
+| `updated_at` | string (date-time) | yes |  |  |
+| `submitted_by` | string (uuid) \| null | yes |  |  |
+| `submitted_at` | string (date-time) \| null | yes |  |  |
+| `reviewed_by` | string (uuid) \| null | yes |  |  |
+| `reviewed_at` | string (date-time) \| null | yes |  |  |
+| `review_reason` | string \| null | yes |  |  |
+
+## BusinessProfileRevisionPage
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `items` | array of [BusinessProfileRevision](#businessprofilerevision) | yes |  |  |
+| `next_cursor` | string \| null | yes |  |  |
+
+## BusinessProfileUpdate
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `identity_type` | string | no |  | One of: `individual`, `registered_business`, `company`. |
+| `legal_name` | string | no |  | Constraints: minLength `1`, maxLength `200`. |
+| `incorporation_country` | string | no |  | Constraints: pattern `^[A-Z]{2}$`. |
+| `registration_number` | string | no |  | Constraints: maxLength `100`. |
+| `registered_address` | string | no |  | Constraints: maxLength `1000`. |
+| `version` | integer | yes |  | Current revision concurrency token. Stale values return 409; submitted revisions cannot be edited. Constraints: minimum `1`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## BusinessProfileVersionRequest
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `version` | integer | yes |  | Current profile version when starting a new revision; current revision version when submitting. Constraints: minimum `1`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## BusinessSignatory
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `workspace_id` | string (uuid) | yes |  |  |
+| `profile_id` | string (uuid) | yes |  |  |
+| `created_at` | string (date-time) | yes |  |  |
+| `approved_revision` | [BusinessAuthorityRevision](#businessauthorityrevision) or null | yes |  |  |
+| `pending_revision` | [BusinessAuthorityRevision](#businessauthorityrevision) or null | yes |  |  |
+
+## BusinessSignatoryPage
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `items` | array of [BusinessSignatory](#businesssignatory) | yes |  |  |
+| `next_cursor` | string \| null | yes |  |  |
+
 ## Code
 
 | Field | Type | Required | Default | Notes |
@@ -108,6 +407,7 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `name` | string | yes |  | Constraints: minLength `1`, maxLength `200`. |
 | `country_iso2` | string | yes |  | Constraints: minLength `2`, maxLength `2`. |
 | `registration_number` | string | yes |  | Constraints: minLength `1`, maxLength `100`. |
+| `registered_address` | string | no |  | Required for legacy company approval. Older clients may submit without it for correction. Constraints: maxLength `1000`. |
 
 Unknown fields are rejected (`additionalProperties: false`).
 
@@ -163,6 +463,21 @@ Object constraints: oneOf `[{"required":["code"]},{"required":["recovery_code"]}
 | `end_local` | string | yes |  |  |
 | `enforce` | string | yes |  |  |
 
+## ContactGroupSend
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  | The batch id. |
+| `created_at` | string (date-time) | yes |  |  |
+| `status` | string | yes |  |  |
+| `total` | integer | yes |  |  |
+| `sent` | integer | yes |  |  |
+| `delivered` | integer | yes |  |  |
+| `failed` | integer | yes |  |  |
+| `expired` | integer | yes |  |  |
+| `sender_id` | string \| null | yes |  |  |
+| `preview` | string \| null | yes |  | The first 80 characters of the message text |
+
 ## ContentRule
 
 | Field | Type | Required | Default | Notes |
@@ -181,7 +496,7 @@ Object constraints: oneOf `[{"required":["code"]},{"required":["recovery_code"]}
 | --- | --- | --- | --- | --- |
 | `to` | string | yes |  | Constraints: pattern `^\\+[1-9][0-9]{7,14}$`. |
 | `text` | string | yes |  | Constraints: minLength `1`, maxLength `1600`. |
-| `sender_id` | string | no |  | Approved sender value, up to 11 characters or 15 numeric digits. Omit to use the approved default sender. Constraints: maxLength `15`. |
+| `sender_id` | string | no |  | Approved sender value, 3 to 11 letters, digits, hyphens or spaces, or 3 to 15 numeric digits. Omit to use the approved default sender. A live workspace without an approved business may only send as OPENSMS or TextSMS (omitting it uses OPENSMS); any other value is refused with 403 sender_id_not_allowed. Constraints: maxLength `15`. |
 | `traffic_type` | string | no |  | One of: `otp`, `transactional`, `marketing`. |
 | `scheduled_at` | string (date-time) | no |  |  |
 | `callback_url` | string (uri) | no |  |  |
@@ -195,6 +510,38 @@ Unknown fields are rejected (`additionalProperties: false`).
 | --- | --- | --- | --- | --- |
 | `email` | string (email) | yes |  | Constraints: maxLength `320`. |
 | `password` | string | yes |  | Constraints: minLength `8`, maxLength `1024`. |
+| `remember` | boolean | no |  | Keep me logged in. Selects the longer session lifetimes (OPENSMS_REMEMBER_SESSION_IDLE and _ABSOLUTE, default 7 days idle and 30 days absolute, capped by the database at 30 and 90 days). Honoured only by POST /v1/auth/login and carried through the two-factor challenge. |
+
+## CustomerPayment
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `reference` | string | yes |  |  |
+| `status` | string | yes |  | One of: `pending`, `success`, `failed`, `rejected`. |
+| `amount` | string | yes |  |  |
+| `currency` | string | yes |  |  |
+| `channel` | string | yes |  |  |
+| `created_at` | string (date-time) | yes |  |  |
+| `customer_reason` | string \| null | no |  | Optional customer-safe feedback supplied with a manual payment decision. This is distinct from the internal audit reason. When present the value is null if no feedback was supplied, or 5 to 1000 characters of feedback. Older API responses may omit this property. Constraints: minLength `5`, maxLength `1000`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## CustomerPaymentPage
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `items` | array of [CustomerPayment](#customerpayment) | yes |  |  |
+| `next_cursor` | string | yes |  | Opaque cursor. Empty string means no next page. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## CustomerPaymentStatus
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `data` | [CustomerPayment](#customerpayment) | yes |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
 
 ## CustomerWorkspace
 
@@ -204,11 +551,13 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `name` | string | yes |  |  |
 | `slug` | string | yes |  |  |
 | `country_id` | string (uuid) | yes |  |  |
+| `country_iso2` | string | yes |  | Two-letter workspace country code for display. |
 | `currency` | string | yes |  |  |
 | `live_status` | string | yes |  |  |
 | `kyc_status` | string | yes |  |  |
 | `spend_cap_amount` | string \| null | yes |  |  |
 | `spend_cycle_anchor` | string (date) | yes |  |  |
+| `spend_cycle_used` | string \| null | no |  | Live spend in the current spend cycle, in the workspace currency, as a decimal string. Present on GET /v1/workspace only. Null for roles without billing access (developer, viewer) and when the figure cannot be read. |
 | `default_sender_id_id` | string (uuid) \| null | yes |  |  |
 | `pinned_provider_id` | string (uuid) \| null | yes |  |  |
 | `data_retention_days` | integer | yes |  |  |
@@ -219,12 +568,30 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `key_rps_limit` | integer | yes |  |  |
 | `deleted_at` | string (date-time) \| null | yes |  |  |
 | `created_at` | string (date-time) | yes |  |  |
+| `spend_cap_reminders` | array of [SpendCapReminder](#spendcapreminder) | no |  |  |
 
 ## DeletionCancelled
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
 | `status` | string | yes |  | Constraints: const `cancelled`. |
+
+## DeveloperLiveState
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `live_status` | string | yes |  | One of: `sandbox`, `pending_review`, `live`, `suspended`. |
+| `business_verified` | boolean | yes |  | True only for an approved business (an approved personal identity does not count). Until then the workspace sends as a shared sender ID. |
+| `requirements` | object | yes |  |  |
+| `requirements.email_verified` | boolean | yes |  |  |
+| `requirements.two_factor_enabled` | boolean | yes |  | An authenticator app is enabled. SMS codes do not count. |
+| `requirements.terms_accepted` | boolean | yes |  | The current terms and data processing terms are accepted by the owner. |
+| `requirements.wallet_funded` | boolean | yes |  | The live wallet has a balance above zero. |
+| `ready` | boolean | yes |  | All four requirements hold. |
+| `sender_ids` | array of string | yes |  | The platform-owned shared sender IDs every workspace may send as. Exactly OPENSMS and TextSMS. |
+| `default_sender_id` | string | yes |  | Used when a send omits sender_id. |
+
+Unknown fields are rejected (`additionalProperties: false`).
 
 ## DimensionRow
 
@@ -264,6 +631,31 @@ Type: array of [DimensionRow](#dimensionrow).
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
+| `target` | object | no |  | Optional exact business, sender application, or protected sender authorization target. Resolve within the notification workspace and enforce current access when opening it. profile_id is absent for sender-only targets. |
+| `target.profile_id` | string (uuid) | no |  |  |
+| `target.revision_id` | string (uuid) | no |  |  |
+| `target.evidence_link_id` | string (uuid) | no |  |  |
+| `target.signatory_id` | string (uuid) | no |  |  |
+| `target.authority_revision_id` | string (uuid) | no |  |  |
+| `target.application_id` | string (uuid) | no |  |  |
+| `target.draft_id` | string (uuid) | no |  |  |
+| `target.application_revision_id` | string (uuid) | no |  | Exact application or identity revision referenced by this notification. |
+| `target.decision` | string | no |  | One of: `approved`, `changes_requested`, `rejected`. |
+| `target.live_status` | string | no |  | One of: `sandbox`, `live`, `suspended`. |
+| `target.previous_live_status` | string | no |  | One of: `sandbox`, `pending_review`, `live`, `suspended`. |
+| `target.sender_id` | string (uuid) | no |  |  |
+| `target.registration_id` | string (uuid) | no |  | Exact carrier registration related to a sender lifecycle notice. |
+| `target.sender_authorization_review_id` | string (uuid) | no |  |  |
+| `target.country` | string | no |  | Constraints: pattern `^[A-Z]{2}$`. |
+| `target.request_version` | integer | no |  | Constraints: minimum `1`. |
+| `target.sender_value` | string | no |  |  |
+| `target.pattern` | string | no |  | The matched protected-name rule pattern, separate from the requested sender value. |
+| `target.restriction_reason` | string | no |  |  |
+| `target.review_reason` | string | no |  |  |
+| `target.expiry_stage` | string | no |  | Expiry notice window for the exact business record. One of: `30_days`, `7_days`, `expired`. |
+| `target.valid_until` | string (date) | no |  | Expiry date of the exact business evidence |
+| `target.affected_sender_application_ids` | array of string (uuid) | no |  | Sender applications currently affected by this exact expiring record. |
+| `target.affected_sender_ids` | array of string (uuid) | no |  | Sender IDs currently affected by this exact expiring record. |
 | `id` | integer (int64) | yes |  |  |
 | `user_id` | string (uuid) \| null | yes |  |  |
 | `admin_user_id` | string (uuid) \| null | yes |  |  |
@@ -333,7 +725,7 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `id` | string (uuid) | yes |  |  |
 | `prefix` | string | yes |  |  |
 | `label` | string | no |  |  |
-| `scopes` | array of [KeyScope](#keyscope) | yes |  |  |
+| `scopes` | array of [KeyScope](#keyscope) or string | yes |  | Includes the inert historical keys:admin scope on keys that already hold it. |
 | `created_at` | string (date-time) | yes |  |  |
 | `last_used_at` | string (date-time) \| null | yes |  | Most recent recorded successful API key authentication. Null when no use has been recorded. |
 | `revoked_at` | string (date-time) | no |  |  |
@@ -348,9 +740,141 @@ Unknown fields are rejected (`additionalProperties: false`).
 
 ## KeyScope
 
-Exact supported API key scope. Owner/admin issuers may use every value for sandbox or live keys. Developers may use only x-role-scopes.developer for sandbox keys. Finance/support cannot issue keys. Granular sender-ids:read and sender-ids:write are supported; senders:manage is the legacy mutation scope. webhooks:read and webhooks:write are supported alongside legacy webhooks:manage. Read scopes never authorize writes. Fetch GET /v1/keys/scopes for the current issuer instead of hardcoding this enum as selectable permissions.
+Exact newly grantable API key scope. Owner/admin issuers may use every value for sandbox or live keys. Developers may use only x-role-scopes.developer for sandbox keys. Finance/support cannot issue keys. Granular sender-ids:read and sender-ids:write are supported; senders:manage is the legacy mutation scope. webhooks:read and webhooks:write are supported alongside legacy webhooks:manage. Read scopes never authorize writes. Fetch GET /v1/keys/scopes for the current issuer instead of hardcoding this enum as selectable permissions. The historical keys:admin scope is inert and cannot be granted to new keys. Existing keys can still be listed, rotated, and revoked.
 
-Type: string. Exact supported API key scope. Owner/admin issuers may use every value for sandbox or live keys. Developers may use only x-role-scopes.developer for sandbox keys. Finance/support cannot issue keys. Granular sender-ids:read and sender-ids:write are supported; senders:manage is the legacy mutation scope. webhooks:read and webhooks:write are supported alongside legacy webhooks:manage. Read scopes never authorize writes. Fetch GET /v1/keys/scopes for the current issuer instead of hardcoding this enum as selectable permissions. One of: `analytics:read`, `compliance:manage`, `compliance:read`, `contacts:manage`, `keys:admin`, `lookup:read`, `lookup:request`, `messages:read`, `messages:write`, `numbers:manage`, `numbers:read`, `pricing:read`, `realtime:read`, `sender-ids:read`, `sender-ids:write`, `senders:manage`, `templates:manage`, `wallet:read`, `wallet:topup`, `wallet:write`, `webhooks:manage`, `webhooks:read`, `webhooks:write`.
+Type: string. Exact newly grantable API key scope. Owner/admin issuers may use every value for sandbox or live keys. Developers may use only x-role-scopes.developer for sandbox keys. Finance/support cannot issue keys. Granular sender-ids:read and sender-ids:write are supported; senders:manage is the legacy mutation scope. webhooks:read and webhooks:write are supported alongside legacy webhooks:manage. Read scopes never authorize writes. Fetch GET /v1/keys/scopes for the current issuer instead of hardcoding this enum as selectable permissions. The historical keys:admin scope is inert and cannot be granted to new keys. Existing keys can still be listed, rotated, and revoked. One of: `analytics:read`, `compliance:manage`, `compliance:read`, `contacts:manage`, `lookup:read`, `lookup:request`, `messages:read`, `messages:write`, `numbers:manage`, `numbers:read`, `pricing:read`, `realtime:read`, `sender-ids:read`, `sender-ids:write`, `senders:manage`, `templates:manage`, `wallet:read`, `wallet:topup`, `wallet:write`, `webhooks:manage`, `webhooks:read`, `webhooks:write`.
+
+## LiveApplication
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `workspace_id` | string (uuid) | yes |  |  |
+| `workspace_name` | string | no |  |  |
+| `version` | integer | yes |  | Constraints: minimum `1`. |
+| `draft_version` | integer | yes |  | Constraints: minimum `1`. |
+| `status` | string | yes |  | One of: `submitted`, `in_review`, `approved`, `changes_requested`, `rejected`. |
+| `profile_id` | string (uuid) | yes |  |  |
+| `profile_revision_id` | string (uuid) | yes |  |  |
+| `profile_snapshot` | object | yes |  | Submitted identity revision snapshot. |
+| `project_snapshot` | [LiveApplicationProjectSnapshot](#liveapplicationprojectsnapshot) | yes |  |  |
+| `evidence_snapshot` | array of [LiveApplicationEvidenceSnapshot](#liveapplicationevidencesnapshot) | yes |  | Exact compact evidence links pinned at submission |
+| `security_snapshot` | [LiveApplicationSecuritySnapshot](#liveapplicationsecuritysnapshot) | yes |  |  |
+| `submitted_at` | string (date-time) | yes |  |  |
+| `review_reason` | string | yes |  |  |
+
+## LiveApplicationBlocker
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `code` | string | yes |  |  |
+| `detail` | string | yes |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## LiveApplicationDraft
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `version` | integer | yes |  | Current editable draft version. Submission requires a positive version. Constraints: minimum `0`. |
+| `profile_id` | string | yes |  | Selected workspace profile UUID |
+| `profile_revision_id` | string | yes |  | Selected profile revision UUID |
+| `project_name` | string | yes |  | Constraints: maxLength `200`. |
+| `project_url` | string | yes |  | HTTP(S) URL or empty string when project_url is not applicable. Constraints: maxLength `2048`. |
+| `private_project_explanation` | string | yes |  | Constraints: maxLength `2000`. |
+| `purpose` | string | yes |  | Constraints: maxLength `2000`. |
+| `traffic_categories` | array of string | yes |  | One of: `otp`, `transactional`, `marketing`. Constraints: maxItems `3`. |
+| `sample_message` | string | yes |  | Constraints: maxLength `2000`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## LiveApplicationEvidenceSnapshot
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `purpose` | string | yes |  |  |
+| `document_id` | string (uuid) | yes |  |  |
+| `document_version` | integer | yes |  | Constraints: minimum `1`. |
+| `filename` | string | yes |  |  |
+| `scan_status` | string | yes |  |  |
+| `document_review_status` | string | yes |  |  |
+| `evidence_review_status` | string | yes |  | One of: `pending`, `approved`, `rejected`. |
+| `review_reason` | string | yes |  |  |
+| `is_revoked` | boolean | yes |  |  |
+| `is_expired` | boolean | yes |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## LiveApplicationProjectSnapshot
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `version` | integer | yes |  | Saved draft version at submission. Constraints: minimum `1`. |
+| `profile_id` | string | yes |  | Selected workspace profile UUID |
+| `profile_revision_id` | string | yes |  | Selected profile revision UUID |
+| `project_name` | string | yes |  | Constraints: maxLength `200`. |
+| `project_url` | string | yes |  | HTTP(S) URL or empty string when project_url is not applicable. Constraints: maxLength `2048`. |
+| `private_project_explanation` | string | yes |  | Constraints: maxLength `2000`. |
+| `purpose` | string | yes |  | Constraints: maxLength `2000`. |
+| `traffic_categories` | array of string | yes |  | One of: `otp`, `transactional`, `marketing`. Constraints: maxItems `3`. |
+| `sample_message` | string | yes |  | Constraints: maxLength `2000`. |
+| `remediation_note` | [LiveRemediationNote](#liveremediationnote) | no |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## LiveApplicationRequirements
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `can_submit` | boolean | yes |  |  |
+| `blockers` | array of [LiveApplicationBlocker](#liveapplicationblocker) | yes |  |  |
+| `security_members` | array of [LiveApplicationSecurityMember](#liveapplicationsecuritymember) | yes |  | Current active owner and finance security state. This is requirements data |
+| `email_verified` | boolean | yes |  |  |
+| `phone_verified` | boolean | yes |  | Informational. While SMS verification is switched off (OPENSMS_SMS_VERIFICATION_ENABLED |
+| `legal_accepted` | boolean | yes |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## LiveApplicationSecurityMember
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `email` | string (email) | yes |  |  |
+| `role` | string | yes |  | One of: `owner`, `finance`. |
+| `totp_enabled` | boolean | yes |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## LiveApplicationSecuritySnapshot
+
+Immutable requirements snapshot captured at submission. Customer GET may return an empty array for roles that cannot view security data.
+
+One of:
+
+Alternative 1: Schema: [LiveApplicationRequirements](#liveapplicationrequirements).
+
+Alternative 2: Type: array of any. Constraints: maxItems `0`.
+
+## LiveApplicationState
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `live_review_outcome` | string \| null | yes |  | Current applicable legacy live-access decision. One of: `rejected`, `suspended`, `null`. |
+| `live_review_reason` | string \| null | yes |  | Customer-facing reason for the current legacy decision. |
+| `workspace_approved` | boolean | yes |  | Workspace identity approval, independent of the ability to send live or register a custom sender. |
+| `draft` | [LiveApplicationDraft](#liveapplicationdraft) or null | yes |  |  |
+| `current_application` | [LiveApplication](#liveapplication) or null | yes |  |  |
+| `requirements` | [LiveApplicationRequirements](#liveapplicationrequirements) | yes |  |  |
+| `live_status` | string | yes |  | One of: `sandbox`, `pending_review`, `live`, `suspended`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## LiveRemediationNote
+
+Explain what changed or needs review. Required after rejection or requested changes and must include at least 15 non-whitespace characters if supplied.
+
+Type: string. Explain what changed or needs review. Required after rejection or requested changes and must include at least 15 non-whitespace characters if supplied. Constraints: maxLength `1000`.
 
 ## LoginChallenge
 
@@ -365,6 +889,8 @@ Type: string. Exact supported API key scope. Owner/admin issuers may use every v
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
 | `id` | string (uuid) | yes |  |  |
+| `to` | string \| null | yes |  | Normalized E.164 destination, or null after privacy retention removes it. |
+| `created_at` | string (date-time) | yes |  |  |
 | `state` | string | yes |  | One of: `queued`, `submitting`, `unknown`, `completed`, `failed`. |
 | `country` | string | yes |  | Constraints: pattern `^[A-Z]{2}$`. |
 | `carrier` | string \| null | yes |  | Resolved carrier name, not a carrier UUID. |
@@ -374,6 +900,7 @@ Type: string. Exact supported API key scope. Owner/admin issuers may use every v
 | `price` | string | yes |  | Immutable operation price in workspace billing currency. Constraints: pattern `^[0-9]+(\.[0-9]+)?$`. |
 | `currency` | string | yes |  | Constraints: pattern `^[A-Z]{3}$`. |
 | `checked_at` | string (date-time) \| null | yes |  |  |
+| `free_repeat_until` | string (date-time) \| null | yes |  | Latest qualifying paid capture deadline for this workspace, environment and number, including an elapsed deadline. A free repeat does not extend it. |
 | `cached` | boolean | yes |  | Saved network evidence was reused without another external check. |
 | `fresh` | boolean | yes |  | Evidence is within its freshness window. False means historical or unavailable evidence; refer to checked_at. |
 
@@ -388,6 +915,7 @@ Type: string. Exact supported API key scope. Owner/admin issuers may use every v
 | `cached` | boolean | yes |  | A saved result is available. |
 | `fresh` | boolean | yes |  | Available saved evidence is within its freshness window. |
 | `checked_at` | string (date-time) \| null | yes |  |  |
+| `free_repeat_until` | string (date-time) \| null | yes |  | Future deadline for a free same-workspace repeat |
 | `reason` | string | no |  | Neutral reason that a quote is unavailable. No supplier details are included. One of: `workspace_not_live`, `lookup_price_unavailable`, `lookup_unavailable`, `lookup_pending_review`. |
 | `available` | boolean | yes |  | Whether a check can be requested now. |
 
@@ -397,6 +925,12 @@ Type: string. Exact supported API key scope. Owner/admin issuers may use every v
 | --- | --- | --- | --- | --- |
 | `id` | string (uuid) | yes |  |  |
 | `status` | string | yes |  | One of: `awaiting_approval`. |
+
+## McpScope
+
+The API key scopes an AI assistant may be granted. Every other key scope, and *, is refused with invalid_scope.
+
+Type: string. The API key scopes an AI assistant may be granted. Every other key scope, and *, is refused with invalid_scope. One of: `messages:read`, `messages:write`, `pricing:read`, `sender-ids:read`, `lookup:read`, `lookup:request`, `wallet:read`.
 
 ## Message
 
@@ -409,6 +943,10 @@ Type: string. Exact supported API key scope. Owner/admin issuers may use every v
 | `carrier_id` | string (uuid) \| null | no |  |  |
 | `carrier_name` | string \| null | no |  | Current catalog label for the stored carrier identity; prefix inference is not verified ported-network detection. |
 | `destination_source` | string | no |  | Frozen admission lookup evidence. Unknown does not establish a carrier match. One of: `prefix`, `hlr`, `unknown`. |
+| `route_scope` | string \| null | no |  | Verified route design independent of pricing. Global does not guarantee destination availability. Null when unverified or ambiguous. One of: `domestic`, `international`, `global`, `null`. |
+| `route_scope_source` | string | no |  | One of: `unknown`, `dispatch_snapshot`. |
+| `route_class` | string \| null | no |  | Legacy customer-safe pricing tier from accepted submission evidence. premium_global does not establish international or global scope; use route_scope. Null for unattempted or uncertain submissions and conflicting route classes; sender names do not establish route usage. One of: `standard`, `premium_global`, `null`. |
+| `route_class_source` | string | no |  | dispatch_snapshot is frozen on attempt insertion. historical_route was derived from linked historical routing configuration during upgrade. unknown accompanies an unclassified message. One of: `unknown`, `dispatch_snapshot`, `historical_route`. |
 | `cancelled_at` | string (date-time) \| null | no |  | Recorded cancellation transition time. Historical cancellations without reliable event evidence remain null. |
 | `billing` | array of [MessageBilling](#messagebilling) | no |  | Present on list/detail reads; may be omitted on create/cancel responses. Empty when no reservation exists. Grouped by currency from immutable wallet postings. |
 | `id` | string (uuid) | yes |  |  |
@@ -434,12 +972,14 @@ Type: string. Exact supported API key scope. Owner/admin issuers may use every v
 | --- | --- | --- | --- | --- |
 | `id` | integer (int64) | yes |  |  |
 | `sequence` | integer | yes |  |  |
-| `route_id` | string (uuid) | yes |  |  |
-| `route_name` | string | yes |  | Current display name; not a frozen route-label snapshot. |
+| `route_id` | string | yes |  | Compatibility field only. Always `opensms` and never an internal route identifier. One of: `opensms`. |
+| `route_name` | string | yes |  | Current country/carrier display label; does not identify an upstream supplier. |
+| `route_scope` | string \| null | no |  | Verified route design independent of pricing. Global does not guarantee destination availability. Null when unverified or ambiguous. One of: `domestic`, `international`, `global`, `null`. |
+| `route_scope_source` | string | no |  | One of: `unknown`, `dispatch_snapshot`. |
+| `route_class` | string \| null | no |  | Legacy pricing tier of this attempted route. premium_global does not establish scope; use route_scope. Independent of whether submission or delivery succeeded. Null where classification is unavailable. No supplier identity is exposed. One of: `standard`, `premium_global`, `null`. |
+| `route_class_source` | string | no |  | dispatch_snapshot is frozen before submission; historical_route was derived from linked routing configuration during upgrade. One of: `unknown`, `dispatch_snapshot`, `historical_route`. |
 | `price` | string \| null | yes |  | Frozen customer quote. Null means unknown historical price; zero remains a decimal string with currency. Not provider cost and not an additional bill per attempt. |
 | `currency` | string \| null | yes |  | Constraints: pattern `^[A-Z]{3}$`. |
-| `provider` | string | no |  |  |
-| `provider_message_id` | string | no |  |  |
 | `status` | string | yes |  | One of: `submitting`, `submission_unknown`, `submitted`, `not_accepted`, `delivered`, `failed`, `expired`. |
 | `error_code` | string | no |  | Safe customer classification. Submission reasons include recipient_opted_out, provider_risk_hold, provider_invalid_sender, invalid_recipient, unsupported_destination, provider_insufficient_balance, provider_no_route, provider_gateway_rejected, provider_unauthorized, provider_invalid_request, and provider_rejected. Opt-out, risk hold, invalid recipient, and invalid request block retry and fallback. Other definitive rejections use only an already authorized eligible fallback. Unknown submissions never retry automatically. DLR failures use delivery_failed or delivery_expired; these describe the outcome and do not assert an unverified carrier-specific cause. Raw provider errors are never returned. |
 | `submitted_at` | string (date-time) | yes |  |  |
@@ -459,6 +999,56 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `refunded_amount` | string | yes |  | Posted linked refunds. Never sum across currencies without an explicit conversion policy. Constraints: pattern `^[0-9]+(\.[0-9]+)?$`. |
 
 Unknown fields are rejected (`additionalProperties: false`).
+
+## MessageQuote
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `encoding` | string | yes |  | One of: `gsm7`, `ucs2`. |
+| `parts` | integer | yes |  | Constraints: minimum `1`. |
+| `currency` | string | yes |  |  |
+| `price_per_part` | string | yes |  |  |
+| `total_amount` | string | yes |  |  |
+| `available_balance` | string | yes |  | Spendable wallet balance. Reserved funds have already been removed; do not subtract reserved_balance again. |
+| `reserved_balance` | string | yes |  | Funds already held for other operations. |
+| `sufficient_funds` | boolean | yes |  | Current available balance covers this estimate. This does not reserve funds or guarantee admission. |
+| `environment` | string | yes |  | One of: `sandbox`, `live`. |
+
+## MessageQuoteRequest
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `to` | string | yes |  |  |
+| `text` | string | yes |  | Constraints: minLength `1`, maxLength `1600`. |
+| `sender_id` | string | no |  | Approved sender value; omit to resolve the same default as admission. Constraints: maxLength `15`. |
+| `traffic_type` | string | no |  | One of: `otp`, `transactional`, `marketing`. |
+| `scheduled_at` | string (date-time) | no |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## MilestoneItem
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `key` | string | yes |  |  |
+| `title` | string | yes |  |  |
+| `description` | string | yes |  |  |
+| `scope` | string | yes |  | One of: `workspace`, `personal`. |
+| `environment` | string \| null | yes |  | One of: `sandbox`, `live`, `null`. |
+| `earned_at` | string (date-time) \| null | yes |  |  |
+| `progress` | integer | yes |  | Constraints: minimum `0`. |
+| `target` | integer | yes |  | Constraints: minimum `1`. |
+| `href` | string | yes |  |  |
+| `revealed` | boolean | yes |  |  |
+| `art_key` | string | yes |  |  |
+
+## MilestonePreferences
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `email_enabled` | boolean | yes | `false` |  |
+| `celebrations_enabled` | boolean | yes | `true` |  |
 
 ## NotificationPreference
 
@@ -496,6 +1086,199 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `items` | array of [Number](#number) | yes |  |  |
 | `next_cursor` | string \| null | yes |  | Opaque continuation cursor. Null means no further page. |
 
+## OAuthClient
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `client_id` | string | yes |  | Constraints: pattern `^osc_`. |
+| `client_id_issued_at` | integer | yes |  |  |
+| `client_name` | string | yes |  |  |
+| `redirect_uris` | array of string | yes |  |  |
+| `grant_types` | array of string | yes |  |  |
+| `response_types` | array of string | yes |  |  |
+| `token_endpoint_auth_method` | string | yes |  | One of: `none`. |
+| `software_id` | string | no |  |  |
+| `software_version` | string | no |  |  |
+
+## OAuthClientRegistration
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `redirect_uris` | array of string | yes |  | Constraints: minItems `1`, maxItems `5`. |
+| `client_name` | string | no |  | Self-reported; control, bidi and zero-width characters are removed and it is cut to 80 characters. |
+| `token_endpoint_auth_method` | string | no |  | Always answered as none. |
+| `grant_types` | array of string | no |  |  |
+| `response_types` | array of string | no |  |  |
+| `logo_uri` | string | no |  |  |
+| `client_uri` | string | no |  |  |
+| `policy_uri` | string | no |  |  |
+| `tos_uri` | string | no |  |  |
+| `software_id` | string | no |  |  |
+| `software_version` | string | no |  |  |
+
+## OAuthClientView
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `verified` | boolean | yes |  | True only when every registered redirect URI and the current one match a code-reviewed registry entry. |
+| `verified_key` | string \| null | yes |  | One of: `claude`, `chatgpt`, `vscode`, `cursor`, `null`. |
+| `display_name` | string \| null | yes |  |  |
+| `publisher` | string \| null | yes |  |  |
+| `self_reported_name` | string \| null | yes |  |  |
+| `redirect_host` | string | yes |  |  |
+| `redirect_kind` | string | yes |  | https, loopback, or a private-use scheme name. |
+| `registered_at` | string (date-time) | no |  |  |
+
+## OAuthConsentApproval
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `workspace_id` | string (uuid) | yes |  |  |
+| `environment` | string | yes |  | One of: `sandbox`, `live`. |
+| `scopes` | array of [McpScope](#mcpscope) | yes |  | Constraints: minItems `1`. |
+| `daily_spend_cap` | string \| null | no |  | Workspace currency; null means no cap. Constraints: pattern `^[0-9]{1,8}(\.[0-9]{1,6})?$`. |
+| `send_rate_per_minute` | integer | no | `10` | One of: `5`, `10`, `30`, `60`. |
+| `totp_code` | string | no |  | Required for live. |
+| `acknowledge_unverified` | boolean | no |  | Required true for unverified clients. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## OAuthConsentView
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `expires_at` | string (date-time) | yes |  |  |
+| `client` | [OAuthClientView](#oauthclientview) | yes |  |  |
+| `user` | object | yes |  |  |
+| `user.email` | string | yes |  |  |
+| `requested_scopes` | array of [OAuthScopeInfo](#oauthscopeinfo) | yes |  |  |
+| `workspaces` | array of object | yes |  |  |
+| `workspaces[].id` | string (uuid) | yes |  |  |
+| `workspaces[].name` | string | yes |  |  |
+| `workspaces[].role` | string | yes |  |  |
+| `workspaces[].currency` | string | yes |  |  |
+| `workspaces[].live_status` | string | yes |  |  |
+| `workspaces[].environments` | array of object | yes |  |  |
+| `workspaces[].environments[].name` | string | yes |  | One of: `sandbox`, `live`. |
+| `workspaces[].environments[].allowed` | boolean | yes |  |  |
+| `workspaces[].environments[].reason` | string | no |  | One of: `role`, `not_live`. |
+| `workspaces[].environments[].requires_totp` | boolean | no |  |  |
+| `workspaces[].grantable_scopes` | array of [McpScope](#mcpscope) | yes |  |  |
+| `workspaces[].existing_grant` | object \| null | yes |  |  |
+| `workspaces[].existing_grant.id` | string (uuid) | no |  |  |
+| `workspaces[].existing_grant.environment` | string | no |  |  |
+| `workspaces[].existing_grant.created_at` | string (date-time) | no |  |  |
+| `limits` | object | yes |  |  |
+| `limits.send_rate_options` | array of integer | no |  |  |
+| `limits.send_rate_default` | integer | no |  |  |
+
+## OAuthErrorBody
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `error` | string | yes |  | RFC 6749 error code, or rate_limited / temporarily_unavailable. |
+| `error_description` | string | no |  |  |
+
+## OAuthGrant
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `client` | [OAuthClientView](#oauthclientview) | yes |  |  |
+| `environment` | string | yes |  | One of: `sandbox`, `live`. |
+| `scopes` | array of [McpScope](#mcpscope) | yes |  |  |
+| `user` | object | yes |  |  |
+| `user.id` | string (uuid) | yes |  |  |
+| `user.email` | string | yes |  |  |
+| `created_at` | string (date-time) | yes |  |  |
+| `last_used_at` | string (date-time) \| null | yes |  |  |
+| `expires_at` | string (date-time) | yes |  |  |
+| `daily_spend_cap` | string \| null | yes |  |  |
+| `send_rate_per_minute` | integer | yes |  |  |
+| `spent_today` | string | yes |  |  |
+| `currency` | string | yes |  |  |
+| `can_manage` | boolean | yes |  |  |
+
+## OAuthGrantActivity
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | integer (int64) | yes |  |  |
+| `tool` | string | yes |  | Tool name, or resource:<uri template> for resource reads. |
+| `outcome` | string | yes |  | One of: `ok`, `error`, `denied`, `rate_limited`, `invalid_input`. |
+| `http_status` | integer \| null | yes |  |  |
+| `target_id` | string \| null | yes |  |  |
+| `duration_ms` | integer | yes |  |  |
+| `at` | string (date-time) | yes |  |  |
+
+## OAuthGrantSummary
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `connected` | integer | yes |  | Active connections. |
+| `messages_sent_today` | integer | yes |  | Messages created through these connections today (UTC). |
+| `spend_today` | string | yes |  | Spend through these connections today (UTC) |
+| `blocked_today` | integer | yes |  | Tool calls denied or rate limited today (UTC). |
+| `currency` | string | yes |  |  |
+
+## OAuthProtectedResourceMetadata
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `resource` | string (uri) | yes |  |  |
+| `authorization_servers` | array of string (uri) | yes |  |  |
+| `scopes_supported` | array of [McpScope](#mcpscope) | yes |  |  |
+| `bearer_methods_supported` | array of string | yes |  | One of: `header`. |
+| `resource_name` | string | no |  |  |
+| `resource_documentation` | string (uri) | no |  |  |
+
+## OAuthRedirect
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `redirect_to` | string (uri) | yes |  |  |
+
+## OAuthScopeInfo
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `scope` | [McpScope](#mcpscope) | yes |  |  |
+| `title` | string | yes |  |  |
+| `description` | string | yes |  |  |
+| `risk` | object | yes |  |  |
+| `risk.sandbox` | string | yes |  | One of: `low`, `medium`, `high`. |
+| `risk.live` | string | yes |  | One of: `low`, `medium`, `high`. |
+| `group` | string | yes |  | One of: `view`, `send`. |
+
+## OAuthServerMetadata
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `issuer` | string (uri) | yes |  |  |
+| `authorization_endpoint` | string (uri) | yes |  |  |
+| `token_endpoint` | string (uri) | yes |  |  |
+| `registration_endpoint` | string (uri) | yes |  |  |
+| `revocation_endpoint` | string (uri) | yes |  |  |
+| `response_types_supported` | array of string | yes |  | One of: `code`. |
+| `response_modes_supported` | array of string | no |  |  |
+| `grant_types_supported` | array of string | yes |  |  |
+| `code_challenge_methods_supported` | array of string | yes |  | One of: `S256`. |
+| `token_endpoint_auth_methods_supported` | array of string | yes |  | One of: `none`. |
+| `revocation_endpoint_auth_methods_supported` | array of string | no |  |  |
+| `scopes_supported` | array of [McpScope](#mcpscope) | yes |  |  |
+| `authorization_response_iss_parameter_supported` | boolean | yes |  |  |
+| `service_documentation` | string (uri) | no |  |  |
+
+## OAuthTokenResponse
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `access_token` | string | yes |  | Constraints: pattern `^osm_at_`. |
+| `token_type` | string | yes |  | One of: `Bearer`. |
+| `expires_in` | integer | yes |  | Example: `600`. |
+| `refresh_token` | string | yes |  | Constraints: pattern `^osm_rt_`. |
+| `scope` | string | yes |  |  |
+
 ## OnboardingDocumentSubmission
 
 | Field | Type | Required | Default | Notes |
@@ -526,6 +1309,48 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `valid` | boolean | yes |  |  |
 | `attempts_left` | integer | yes |  |  |
 
+## PhoneVerificationChallenge
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `challenge_id` | string (uuid) | yes |  |  |
+| `expires_in` | integer | yes |  | Constraints: const `600`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## PhoneVerificationRequest
+
+challenge_id is optional. If omitted, the latest eligible unexpired delivered challenge for this owner and workspace is selected.
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `challenge_id` | string (uuid) | no |  |  |
+| `code` | string | yes |  | Constraints: pattern `^[0-9]{6}$`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## PhoneVerificationResult
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `workspace_id` | string (uuid) | yes |  |  |
+| `status` | string | yes |  | Constraints: const `approved`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## PhoneVerificationSendRequest
+
+Provide phone_e164 or the legacy customer UI alias phone. At least one is required. If both are supplied, their values must match.
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `phone_e164` | string | no |  | Constraints: pattern `^\+[1-9][0-9]{7,14}$`. |
+| `phone` | string | no |  | Constraints: pattern `^\+[1-9][0-9]{7,14}$`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+Object constraints: anyOf `[{"required":["phone_e164"]},{"required":["phone"]}]`.
+
 ## PricingBook
 
 | Field | Type | Required | Default | Notes |
@@ -555,6 +1380,27 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `effective_from` | string (date-time) | yes |  |  |
 | `fx_rate` | string \| null | no |  |  |
 
+## PrimaryBusinessSelection
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `workspace_id` | string (uuid) | yes |  |  |
+| `primary_business_profile_id` | string (uuid) \| null | yes |  |  |
+| `primary_business_profile_revision_id` | string (uuid) \| null | yes |  |  |
+| `selection_version` | integer | yes |  | Constraints: minimum `0`. |
+| `kyc_status` | string | yes |  | One of: `pending`, `submitted`, `approved`, `rejected`. |
+| `live_status` | string | yes |  | One of: `sandbox`, `pending_review`, `live`, `suspended`. |
+
+## PrimaryBusinessSelectionRequest
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `revision_id` | string (uuid) | yes |  | Exact current approved revision of the profile in the path. |
+| `selection_version` | integer | yes |  | Workspace primary selection version from GET /v1/business-profiles/primary. Constraints: minimum `0`. |
+| `acknowledge_live_pause` | boolean | no |  | Must be true if this change would pause an already live workspace. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
 ## Problem
 
 | Field | Type | Required | Default | Notes |
@@ -566,6 +1412,17 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `title` | string | yes |  |  |
 | `status` | integer | yes |  |  |
 | `detail` | string | yes |  |  |
+
+## QuietHours
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `enabled` | boolean | yes |  |  |
+| `start` | string | yes |  | Constraints: pattern `^([01][0-9]\|2[0-3]):[0-5][0-9]$`. |
+| `end` | string | yes |  | Constraints: pattern `^([01][0-9]\|2[0-3]):[0-5][0-9]$`. |
+| `timezone` | string | yes |  | IANA timezone name. Constraints: maxLength `64`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
 
 ## ReceivedInvitation
 
@@ -609,6 +1466,178 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `simulated` | boolean | yes |  | Constraints: const `true`. |
 
 Unknown fields are rejected (`additionalProperties: false`).
+
+## SenderBusinessApplication
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `draft_id` | string (uuid) | yes |  |  |
+| `profile_id` | string (uuid) | yes |  |  |
+| `version` | integer | yes |  |  |
+| `current_revision` | [SenderBusinessApplicationRevision](#senderbusinessapplicationrevision) | yes |  |  |
+| `history` | array of [SenderBusinessApplicationRevision](#senderbusinessapplicationrevision) | yes |  |  |
+
+## SenderBusinessApplicationInput
+
+Omit version to create the first application revision; send the current application version to update an editable revision or create the next revision after a prior submission.
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `version` | integer | no |  | Constraints: minimum `1`. |
+| `draft_version` | integer | yes |  | Constraints: minimum `1`. |
+| `profile_id` | string (uuid) | yes |  |  |
+| `profile_revision_id` | string (uuid) | yes |  |  |
+| `authority_revision_id` | string (uuid) | no |  |  |
+| `markets` | array of [SenderBusinessMarket](#senderbusinessmarket) | yes |  | Constraints: maxItems `100`. |
+| `evidence` | array of [SenderBusinessEvidenceSelection](#senderbusinessevidenceselection) | yes |  | Constraints: maxItems `8`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## SenderBusinessApplicationRevision
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `revision` | integer | yes |  |  |
+| `version` | integer | yes |  |  |
+| `status` | string | yes |  | One of: `draft`, `waiting_for_business_verification`, `submitted`, `in_review`, `changes_requested`, `approved_for_registration`, `cancelled`, `rejected`. |
+| `profile_revision_id` | string (uuid) | yes |  |  |
+| `authority_revision_id` | string (uuid) \| null | yes |  |  |
+| `sender_value` | string | yes |  |  |
+| `traffic` | string | yes |  |  |
+| `sample_message` | string | yes |  |  |
+| `draft_version` | integer \| null | yes |  |  |
+| `requirement_policy_version` | string | yes |  |  |
+| `submitted_at` | string (date-time) \| null | yes |  |  |
+| `review_reason` | string \| null | yes |  |  |
+| `restriction_reviews` | array of [SenderNameRestrictionReview](#sendernamerestrictionreview) | yes |  |  |
+| `markets` | array of [SenderBusinessMarket](#senderbusinessmarket) | yes |  |  |
+| `evidence` | array of [SenderBusinessEvidenceSelection](#senderbusinessevidenceselection) | yes |  |  |
+
+## SenderBusinessApplicationSubmit
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `version` | integer | yes |  | Constraints: minimum `1`. |
+| `draft_version` | integer | yes |  | Constraints: minimum `1`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## SenderBusinessEvidenceSelection
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `purpose` | string | yes |  | One of: `incorporation`, `registered_address`, `signatory_identity`, `authorization`. |
+| `profile_evidence_link_id` | string (uuid) | no |  | Exact evidence link from the selected profile revision |
+| `authorization_document_id` | string (uuid) | no |  | Workspace authorization letter document |
+| `authorization_scope` | object | no |  |  |
+| `authorization_scope.profile_id` | string (uuid) | yes |  |  |
+| `authorization_scope.profile_revision_id` | string (uuid) | yes |  |  |
+| `authorization_scope.authority_revision_id` | string (uuid) | yes |  |  |
+| `authorization_scope.sender_value` | string | yes |  |  |
+| `authorization_scope.markets` | array of [SenderBusinessMarket](#senderbusinessmarket) | yes |  |  |
+| `authorization_scope.valid_from` | string (date) | yes |  |  |
+| `authorization_scope.valid_until` | string (date) | yes |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## SenderBusinessFeeTotal
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `currency` | string | yes |  |  |
+| `amount` | string | yes |  |  |
+
+## SenderBusinessMarket
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `country` | string | yes |  | Constraints: pattern `^[A-Z]{2}$`. |
+| `provider_id` | string (uuid) | yes |  | Opaque market-registration selector used to match registration revisions. It does not disclose supplier identity. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## SenderBusinessMarketRequirement
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `country` | string | yes |  | Constraints: pattern `^[A-Z]{2}$`. |
+| `provider_id` | string (uuid) | yes |  | Opaque market-registration selector used to match registration revisions. It does not disclose supplier identity. |
+| `fee_amount` | string | yes |  | Decimal registration fee for the selected market. |
+| `fee_currency` | string | yes |  | ISO currency code |
+
+## SenderBusinessRegistrationQuote
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `quote_id` | string | yes |  | Nonempty only when the package is available; fingerprints the accepted price and current costs. |
+| `requirement_policy_version` | string | yes |  |  |
+| `networks` | array of string | yes |  | One of: `safaricom`, `airtel`, `telkom`. |
+| `subtotal` | string | yes |  | Exact one-time KES customer price. |
+| `vat_percent` | string | yes |  | One of: `0.00`. |
+| `vat_amount` | string | yes |  | One of: `0.00`. |
+| `total_amount` | string | yes |  |  |
+| `currency` | string | yes |  | One of: `KES`. |
+| `status` | string | yes |  | One of: `available`, `blocked`. |
+| `reason` | string | no |  | Customer-safe availability message without supplier details. |
+
+## SenderBusinessRegistrationRequest
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `version` | integer | yes |  | Current approved application revision version. Constraints: minimum `1`. |
+| `quote_id` | string | yes |  | Exact current quote returned by the registration quote endpoint. Constraints: pattern `^sbq_[a-f0-9]{64}$`. |
+| `networks` | array of string | yes |  | One of: `safaricom`, `airtel`, `telkom`. Constraints: minItems `1`, maxItems `3`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## SenderBusinessRegistrationResult
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `sender_id` | string (uuid) | yes |  |  |
+| `application_id` | string (uuid) | yes |  |  |
+| `revision_id` | string (uuid) | yes |  |  |
+| `quote_id` | string | yes |  | Constraints: pattern `^sbq_[a-f0-9]{64}$`. |
+| `invoice_id` | string (uuid) | yes |  |  |
+| `invoice_status` | string | yes |  | One of: `issued`, `sent`, `paid`, `void`. |
+
+## SenderBusinessRequirements
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `draft_version` | integer | yes |  | Constraints: minimum `1`. |
+| `requirement_policy_version` | string | yes |  |  |
+| `markets` | array of [SenderBusinessMarketRequirement](#senderbusinessmarketrequirement) | yes |  |  |
+| `estimated_quote_id` | string | yes |  |  |
+| `estimated_totals` | array of [SenderBusinessFeeTotal](#senderbusinessfeetotal) | yes |  |  |
+
+## SenderDocument
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `kind` | [SenderDocumentKind](#senderdocumentkind) | yes |  |  |
+| `filename` | string | yes |  |  |
+| `content_type` | string | yes |  |  |
+| `size` | integer | yes |  |  |
+| `scan_status` | string | yes |  |  |
+| `review_status` | string | yes |  |  |
+| `review_reason` | string | no |  |  |
+| `reviewed_at` | string (date-time) \| null | no |  |  |
+| `version` | integer | yes |  |  |
+| `supersedes_id` | string (uuid) \| null | no |  |  |
+| `is_current` | boolean | yes |  |  |
+| `is_revoked` | boolean | yes |  |  |
+| `revocation_reason` | string \| null | no |  |  |
+| `created_at` | string (date-time) | yes |  |  |
+
+## SenderDocumentKind
+
+certificate is the incorporation or business name certificate. authorization is the application letter on letterhead. kra-pin and migration-letter apply to Kenya (migration-letter for transactional sender IDs).
+
+Type: string. certificate is the incorporation or business name certificate. authorization is the application letter on letterhead. kra-pin and migration-letter apply to Kenya (migration-letter for transactional sender IDs). One of: `certificate`, `proof-of-address`, `signatory-id`, `authorization`, `kra-pin`, `migration-letter`.
 
 ## SenderIdCreateRequest
 
@@ -681,10 +1710,9 @@ Unknown fields are rejected (`additionalProperties: false`).
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `quote_id` | string | yes |  | Fingerprint of current route and provider fee candidates. |
+| `quote_id` | string | yes |  | Fingerprint of current market and fee candidates. Supplier identities are not exposed. |
 | `entries` | array of object | yes |  |  |
 | `entries[].country` | string | yes |  |  |
-| `entries[].provider` | string | yes |  |  |
 | `entries[].fee_amount` | string | yes |  |  |
 | `entries[].fee_currency` | string | yes |  |  |
 | `totals` | array of object | yes |  |  |
@@ -695,17 +1723,19 @@ Unknown fields are rejected (`additionalProperties: false`).
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `id` | string (uuid) | no |  |  |
-| `value` | string | no |  |  |
-| `kind` | string | no |  |  |
-| `countries` | array of string | no |  | Requested markets Constraints: items pattern `^[A-Z]{2}$`. |
+| `id` | string (uuid) | yes |  |  |
+| `value` | string | yes |  |  |
+| `kind` | string | yes |  |  |
+| `countries` | array of string | yes |  | Requested markets Constraints: items pattern `^[A-Z]{2}$`. |
 | `use_case` | string | no |  |  |
 | `sample_message` | string | no |  |  |
-| `status` | string | no |  |  |
-| `rejection_reason` | string | no |  |  |
-| `restricted` | boolean | no |  |  |
+| `status` | string | yes |  |  |
+| `rejection_reason` | string | no |  | OpenSMS-authored review guidance. Supplier-authored registration rejection text is normalized separately. |
+| `restricted` | boolean | yes |  |  |
 | `restriction_reason` | string | no |  |  |
-| `created_at` | string (date-time) | no |  |  |
+| `restriction_reviews` | array of [SenderNameRestrictionReview](#sendernamerestrictionreview) | yes |  |  |
+| `created_at` | string (date-time) | yes |  |  |
+| `workflow` | [SenderIdWorkflow](#senderidworkflow) | yes |  |  |
 
 ## SenderIdListItemPage
 
@@ -713,6 +1743,67 @@ Unknown fields are rejected (`additionalProperties: false`).
 | --- | --- | --- | --- | --- |
 | `items` | array of [SenderIdListItem](#senderidlistitem) | yes |  |  |
 | `next_cursor` | string \| null | yes |  | Opaque continuation cursor. Null means no further page. |
+
+## SenderIdRegistration
+
+Registration state by market. provider_id is an opaque selector for matching revisions and does not disclose supplier identity.
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `country` | string | yes |  | Constraints: pattern `^[A-Z]{2}$`. |
+| `provider_id` | string (uuid) | yes |  | Opaque market-registration selector. |
+| `revision` | integer | yes |  | Constraints: minimum `1`. |
+| `status` | string | yes |  |  |
+| `recorded_status` | string | no |  |  |
+| `rejection_reason` | string | no |  | Normalized status category One of: `changes_requested`, `registration_rejected`. |
+| `intent_state` | string | no |  |  |
+| `documents` | array of object | no |  |  |
+| `submitted_at` | string (date-time) | no |  |  |
+| `decided_at` | string (date-time) | no |  |  |
+| `fee_amount` | string | yes |  |  |
+| `fee_currency` | string | yes |  |  |
+
+## SenderIdWorkflow
+
+Customer-safe, read-only projection of platform review, invoice payment and carrier registration. It does not replace the persisted sender status.
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `stage` | string | yes |  | One of: `draft`, `platform_review`, `awaiting_payment`, `paid_awaiting_review`, `carrier_queued`, `carrier_submitting`, `carrier_uncertain`, `carrier_pending`, `active`, `on_hold`, `changes_requested`, `rejected`, `refunded`, `void`, `suspended`, `restricted`. |
+| `next_action` | string | yes |  | One of: `none`, `pay_invoice`, `complete_changes`, `wait_for_review`, `wait_for_submission`, `wait_for_carrier`, `contact_support`. |
+| `next_action_url` | string \| null | yes |  | Safe customer console route when an action is available. |
+| `blockers` | array of string | yes |  |  |
+| `invoice_id` | string (uuid) \| null | yes |  |  |
+| `invoice_status` | string \| null | yes |  | One of: `draft`, `issued`, `sent`, `paid`, `void`, `null`. |
+| `invoice_number` | string \| null | yes |  |  |
+| `selected_networks` | array of string | yes |  | One of: `safaricom`, `airtel`, `telkom`. |
+| `network_statuses` | array of object | yes |  | Each selected network inherits one full-bundle carrier decision; independent partial approval is not recorded. |
+| `network_statuses[].network` | string | yes |  | One of: `safaricom`, `airtel`, `telkom`. |
+| `network_statuses[].status` | string | yes |  | One of: `pending_review`, `queued`, `submitting`, `uncertain`, `pending_carrier`, `approved`, `rejected`. |
+| `network_statuses[].basis` | string | yes |  | Constraints: const `bundle_attestation`. |
+| `draft_id` | string (uuid) \| null | yes |  |  |
+| `carrier_submission_started` | boolean | yes |  |  |
+| `updated_at` | string (date-time) \| null | yes |  |  |
+
+## SenderNameRestrictionReview
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `request_version` | integer | yes |  | Constraints: minimum `1`. |
+| `restriction_id` | string (uuid) | yes |  |  |
+| `sender_id` | string (uuid) \| null | no |  |  |
+| `application_revision_id` | string (uuid) \| null | no |  |  |
+| `sender_value` | string | yes |  |  |
+| `country` | string | yes |  | Constraints: pattern `^[A-Z]{2}$`. |
+| `category` | string | yes |  | One of: `financial`, `telecom`, `government`, `platform`, `other`. |
+| `pattern` | string | yes |  |  |
+| `reason` | string | yes |  |  |
+| `status` | string | yes |  | One of: `pending`, `approved`, `rejected`, `stale`. |
+| `decision_reason` | string | no |  |  |
+| `evidence_document_id` | string (uuid) | no |  |  |
+| `decided_at` | string (date-time) | no |  |  |
 
 ## SendOTPRequest
 
@@ -732,6 +1823,8 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `user.totp_enabled` | boolean | yes |  |  |
 | `user.id` | string (uuid) | yes |  |  |
 | `user.email` | string (email) | yes |  |  |
+| `user.phone_e164` | string \| null | no |  | Verified alert phone number. Null until one is verified. |
+| `user.recovery_codes_remaining` | integer | no |  | Unused two-factor recovery codes. Constraints: minimum `0`. |
 | `workspace` | object \| null | yes |  |  |
 | `workspace.id` | string (uuid) | yes |  |  |
 | `workspace.name` | string | yes |  |  |
@@ -762,6 +1855,7 @@ Unknown fields are rejected (`additionalProperties: false`).
 | --- | --- | --- | --- | --- |
 | `email` | string (email) | yes |  | Constraints: maxLength `320`. |
 | `password` | string | yes |  | Constraints: minLength `8`, maxLength `1024`. |
+| `remember` | boolean | no |  | Keep me logged in. Selects the longer session lifetimes (OPENSMS_REMEMBER_SESSION_IDLE and _ABSOLUTE, default 7 days idle and 30 days absolute, capped by the database at 30 and 90 days). Honoured only by POST /v1/auth/login and carried through the two-factor challenge. |
 | `country_iso2` | string | yes |  | Constraints: minLength `2`, maxLength `2`. |
 | `workspace_name` | string | no | `"My workspace"` | Constraints: maxLength `120`. |
 
@@ -787,6 +1881,145 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `traffic_type` | string | no | `"transactional"` | One of: `otp`, `transactional`, `marketing`. |
 
 Unknown fields are rejected (`additionalProperties: false`).
+
+## SocialAuthenticated
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `user` | object | yes |  |  |
+| `user.totp_enabled` | boolean | yes |  |  |
+| `user.id` | string (uuid) | yes |  |  |
+| `user.email` | string (email) | yes |  |  |
+| `user.phone_e164` | string \| null | no |  | Verified alert phone number. Null until one is verified. |
+| `user.recovery_codes_remaining` | integer | no |  | Unused two-factor recovery codes. Constraints: minimum `0`. |
+| `workspace` | object \| null | yes |  |  |
+| `workspace.id` | string (uuid) | yes |  |  |
+| `workspace.name` | string | yes |  |  |
+| `workspace.live_status` | string | yes |  |  |
+| `workspace.wallet_balance` | string | yes |  |  |
+| `workspace.wallet_currency` | string | yes |  |  |
+| `role` | string | yes |  |  |
+| `admin_role` | [AdminRoleHint](#adminrolehint) | no |  |  |
+| `user_id` | string (uuid) | yes |  |  |
+| `token` | string | yes |  | Bearer session token. |
+| `expires_at` | string (date-time) | yes |  |  |
+| `status` | string | yes |  | Constraints: const `authenticated`. |
+| `email_verified` | boolean | yes |  | False only for a new GitHub account whose primary email GitHub has not verified. Send the person to the usual 6 digit email verification. |
+
+## SocialAuthResult
+
+One of:
+
+Alternative 1: Schema: [SocialAuthenticated](#socialauthenticated).
+
+Alternative 2: Schema: [SocialTwoFactorRequired](#socialtwofactorrequired).
+
+## SocialCallbackRequest
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `state` | string | yes |  |  |
+| `code` | string | no |  |  |
+| `code_verifier` | string | no |  | The browser's PKCE verifier. Required with code. |
+| `error` | string | no |  | The provider's error |
+| `error_description` | string | no |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## SocialCallbackResult
+
+One of:
+
+Alternative 1: Schema: [SocialAuthenticated](#socialauthenticated).
+
+Alternative 2: Schema: [SocialTwoFactorRequired](#socialtwofactorrequired).
+
+Alternative 3: Schema: [SocialCountryRequired](#socialcountryrequired).
+
+Alternative 4: Schema: [SocialLinkConfirmationRequired](#sociallinkconfirmationrequired).
+
+## SocialCountryRequired
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `status` | string | yes |  | Constraints: const `country_required`. |
+| `setup_token` | string | yes |  |  |
+| `expires_at` | string (date-time) | yes |  |  |
+| `provider` | string | yes |  | One of: `google`, `github`. |
+| `profile` | object | yes |  |  |
+| `profile.email` | string (email) | yes |  |  |
+| `profile.name` | string \| null | yes |  |  |
+| `profile.email_verified` | boolean | yes |  |  |
+
+## SocialLinkConfirmationRequired
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `status` | string | yes |  | Constraints: const `link_confirmation_required`. |
+| `link_token` | string | yes |  |  |
+| `expires_at` | string (date-time) | yes |  |  |
+| `provider` | string | yes |  | One of: `google`, `github`. |
+| `email` | string (email) | yes |  |  |
+
+## SocialLinkTokenRequest
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `link_token` | string | yes |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## SocialProvidersResponse
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `providers` | array of object | yes |  |  |
+| `providers[].id` | string | yes |  | One of: `google`, `github`. |
+| `providers[].enabled` | boolean | yes |  | True only when the server has both the client id and the client secret for this provider. |
+
+## SocialSignupCompleteRequest
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `setup_token` | string | yes |  |  |
+| `country_iso2` | string | yes |  | Constraints: minLength `2`, maxLength `2`. |
+| `workspace_name` | string | yes |  | Constraints: minLength `1`, maxLength `120`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## SocialStartRequest
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `redirect_uri` | string (uri) | yes |  | <origin>/auth/social/callback/{provider} on an allowed origin. |
+| `code_challenge` | string | yes |  | Base64url SHA-256 of a 32 byte verifier the browser keeps. Constraints: pattern `^[A-Za-z0-9_-]{43}$`. |
+| `code_challenge_method` | string | yes |  | One of: `S256`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+## SocialStartResponse
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `authorization_url` | string (uri) | yes |  |  |
+| `state` | string | yes |  | Random |
+
+## SocialTwoFactorRequired
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `two_factor_required` | boolean | yes |  | Constraints: const `true`. |
+| `challenge_token` | string | yes |  | Opaque single-use challenge credential. This is not a session token. |
+| `expires_at` | string (date-time) | yes |  |  |
+| `status` | string | yes |  | Constraints: const `two_factor_required`. |
+| `challenge_type` | string | no |  |  |
+
+## SpendCapReminder
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `percent` | integer | yes |  | Constraints: minimum `1`, maximum `99`. |
+| `notified_at` | string (date-time) \| null | yes |  |  |
 
 ## SuppressionImportResult
 
@@ -976,6 +2209,14 @@ Type: array of [TimeSeriesRow](#timeseriesrow).
 | `url` | string (uri) | yes |  |  |
 | `events` | array of string | yes |  |  |
 | `enabled` | boolean | no | `true` |  |
+
+## WorkspaceFeatures
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `business_profiles` | boolean | yes |  | True only when the server feature is enabled and the selected workspace membership is owner or admin. It does not grant access to subsequent routes. |
+
+Unknown fields are rejected (`additionalProperties: false`).
 
 ## WorkspaceMembership
 

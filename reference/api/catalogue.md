@@ -16,7 +16,7 @@ export OPENSMS_API=https://api.opensms.io
 | --- | --- | --- |
 | GET | [`/v1/countries`](#get-v1countries) | List active destination countries with workspace pricing |
 | GET | [`/v1/countries/{iso2}/carriers`](#get-v1countriesiso2carriers) | List carriers for a country |
-| GET | [`/v1/countries/{iso2}/routes`](#get-v1countriesiso2routes) | List public routable providers for a country |
+| GET | [`/v1/countries/{iso2}/routes`](#get-v1countriesiso2routes) | List neutral customer routing options for a country |
 
 ## GET /v1/countries
 
@@ -370,11 +370,11 @@ Truncated for length: `[0].prefixes` shows 3 of 6 items; `(root)` shows 3 of 14 
 
 ## GET /v1/countries/{iso2}/routes
 
-**List public routable providers for a country**
+**List neutral customer routing options for a country**
 
 Operation ID: `listCountryRoutes`. Tag: `Catalogue`.
 
-Public view of currently routable routes. sell_price is the caller's effective per-message sell price for the route (carrier book, then country book) using live billing markup math; null when not determinable. p50_ms is the latest daily-rollup submit p50 for the country/provider over the last 30 days; null without samples. Raw attempts are never scanned.
+Public view of available country/carrier options. Rows aggregate supplier routes by carrier and expose no supplier names, supplier costs, route health, priority, or supplier latency. sell_price is the lowest currently available customer sell price for the carrier using live billing markup math; it does not identify or guarantee which route will be selected for a message. It is null when not determinable.
 
 **Auth:** None. Public endpoint.
 
@@ -390,23 +390,19 @@ Public view of currently routable routes. sell_price is the caller's effective p
 
 | Status | Description | Body |
 | --- | --- | --- |
-| `200` | Routable routes. | `application/json`: array of object |
+| `200` | Aggregated customer routing options. | `application/json`: array of object |
 | `503` | A required dependency is unavailable. | `application/problem+json`: [Problem](schemas.md#problem) |
 
 Response `200` fields (per array item):
 
 | Field | Type | Required | Default | Notes |
 | --- | --- | --- | --- | --- |
-| `provider` | string | yes |  |  |
-| `carrier` | string \| null | no |  |  |
-| `health` | string | yes |  |  |
-| `cost` | string | yes |  |  |
-| `currency` | string | yes |  |  |
-| `priority` | integer | yes |  |  |
+| `carrier` | string \| null | yes |  | Carrier name |
+| `availability` | string | yes |  | One of: `available`, `unavailable`. |
+| `route_scope` | string \| null | yes |  | Verified design shared by every eligible route in this carrier group. Null if unknown or mixed. Global does not imply availability outside this country. One of: `domestic`, `international`, `global`, `null`. |
 | `sell_price` | object \| null | yes |  |  |
 | `sell_price.amount` | string | yes |  |  |
 | `sell_price.currency` | string | yes |  |  |
-| `p50_ms` | integer \| null | yes |  |  |
 
 **Example**
 

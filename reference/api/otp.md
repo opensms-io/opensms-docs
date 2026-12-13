@@ -47,7 +47,7 @@ Schema: [SendOTPRequest](schemas.md#sendotprequest).
 
 | Status | Description | Body |
 | --- | --- | --- |
-| `201` | OTP created. | `application/json`: [OTPResponse](schemas.md#otpresponse) |
+| `201` | OTP created. | `application/json`: [OTPResponse](schemas.md#otpresponse). Headers: `Idempotent-Replayed` |
 | `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `429` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |

@@ -24,6 +24,8 @@ export OPENSMS_API=https://api.opensms.io
 | GET | [`/v1/contact-groups/{id}`](#get-v1contact-groupsid) | GET contact-groups |
 | PATCH | [`/v1/contact-groups/{id}`](#patch-v1contact-groupsid) | PATCH contact-groups |
 | DELETE | [`/v1/contact-groups/{id}`](#delete-v1contact-groupsid) | DELETE contact-groups |
+| POST | [`/v1/contacts/import`](#post-v1contactsimport) | Import contacts from parsed CSV rows |
+| GET | [`/v1/contact-groups/{id}/sends`](#get-v1contact-groupsidsends) | Recent sends to a contact group |
 | POST | [`/v1/contact-groups/{id}/send`](#post-v1contact-groupsidsend) | Snapshot a contact group and admit its messages as a batch |
 
 ## GET /v1/contacts
@@ -71,6 +73,12 @@ Response `200` fields:
 | `items[].name` | string \| null | no |  | Constraints: maxLength `200`. |
 | `items[].attributes` | object | no |  |  |
 | `items[].created_at` | string (date-time) | no |  |  |
+| `items[].opted_out` | boolean | no |  | The contact asked not to be messaged. Group sends skip opted-out contacts in the console. |
+| `items[].invalid` | boolean | no |  | The stored number failed validation. |
+| `items[].last_message` | object \| null | no |  | The most recent message to this number in the workspace and environment, or null. |
+| `items[].last_message.id` | string (uuid) | no |  |  |
+| `items[].last_message.status` | string | no |  |  |
+| `items[].last_message.at` | string (date-time) | no |  |  |
 | `next_cursor` | string \| null | yes |  |  |
 
 **Example**
@@ -225,6 +233,7 @@ See docs/contacts-api.md. Session requires X-Workspace-ID and X-Environment; API
 | `e164` | string | yes |  |  |
 | `name` | string \| null | no |  | Constraints: maxLength `200`. |
 | `attributes` | object | no |  |  |
+| `opted_out` | boolean | no |  | The contact asked not to be messaged. Group sends skip opted-out contacts in the console. |
 
 Unknown fields are rejected (`additionalProperties: false`).
 
@@ -251,6 +260,12 @@ Response `201` fields:
 | `name` | string \| null | no |  | Constraints: maxLength `200`. |
 | `attributes` | object | no |  |  |
 | `created_at` | string (date-time) | no |  |  |
+| `opted_out` | boolean | no |  | The contact asked not to be messaged. Group sends skip opted-out contacts in the console. |
+| `invalid` | boolean | no |  | The stored number failed validation. |
+| `last_message` | object \| null | no |  | The most recent message to this number in the workspace and environment, or null. |
+| `last_message.id` | string (uuid) | no |  |  |
+| `last_message.status` | string | no |  |  |
+| `last_message.at` | string (date-time) | no |  |  |
 
 **Example**
 
@@ -442,6 +457,12 @@ Response `200` fields:
 | `name` | string \| null | no |  | Constraints: maxLength `200`. |
 | `attributes` | object | no |  |  |
 | `created_at` | string (date-time) | no |  |  |
+| `opted_out` | boolean | no |  | The contact asked not to be messaged. Group sends skip opted-out contacts in the console. |
+| `invalid` | boolean | no |  | The stored number failed validation. |
+| `last_message` | object \| null | no |  | The most recent message to this number in the workspace and environment, or null. |
+| `last_message.id` | string (uuid) | no |  |  |
+| `last_message.status` | string | no |  |  |
+| `last_message.at` | string (date-time) | no |  |  |
 
 **Example**
 
@@ -577,6 +598,7 @@ See docs/contacts-api.md. Session requires X-Workspace-ID and X-Environment; API
 | `e164` | string | no |  |  |
 | `name` | string \| null | no |  | Constraints: maxLength `200`. |
 | `attributes` | object | no |  |  |
+| `opted_out` | boolean | no |  | The contact asked not to be messaged. Group sends skip opted-out contacts in the console. |
 
 Unknown fields are rejected (`additionalProperties: false`).
 
@@ -603,6 +625,12 @@ Response `200` fields:
 | `name` | string \| null | no |  | Constraints: maxLength `200`. |
 | `attributes` | object | no |  |  |
 | `created_at` | string (date-time) | no |  |  |
+| `opted_out` | boolean | no |  | The contact asked not to be messaged. Group sends skip opted-out contacts in the console. |
+| `invalid` | boolean | no |  | The stored number failed validation. |
+| `last_message` | object \| null | no |  | The most recent message to this number in the workspace and environment, or null. |
+| `last_message.id` | string (uuid) | no |  |  |
+| `last_message.status` | string | no |  |  |
+| `last_message.at` | string (date-time) | no |  |  |
 
 **Example**
 
@@ -898,6 +926,9 @@ Response `200` fields:
 | `items[].name` | string | no |  | Constraints: minLength `1`, maxLength `200`. |
 | `items[].contact_ids` | array of string (uuid) | no |  | Constraints: maxItems `1000`, uniqueItems `true`. |
 | `items[].created_at` | string (date-time) | no |  |  |
+| `items[].source` | string | no |  | One of: `manual`, `csv_import`, `api`. |
+| `items[].default_sender` | string \| null | no |  | Constraints: minLength `1`, maxLength `40`. |
+| `items[].joined_at` | map of string (date-time) | no |  | When each member joined, keyed by contact id. |
 | `next_cursor` | string \| null | yes |  |  |
 
 **Example**
@@ -1048,6 +1079,8 @@ See docs/contacts-api.md. Session requires X-Workspace-ID and X-Environment; API
 | --- | --- | --- | --- | --- |
 | `name` | string | yes |  | Constraints: minLength `1`, maxLength `200`. |
 | `contact_ids` | array of string (uuid) | no |  | Constraints: maxItems `1000`, uniqueItems `true`. |
+| `source` | string | no |  | One of: `manual`, `csv_import`, `api`. |
+| `default_sender` | string \| null | no |  | Constraints: minLength `1`, maxLength `40`. |
 
 Unknown fields are rejected (`additionalProperties: false`).
 
@@ -1073,6 +1106,9 @@ Response `201` fields:
 | `name` | string | no |  | Constraints: minLength `1`, maxLength `200`. |
 | `contact_ids` | array of string (uuid) | no |  | Constraints: maxItems `1000`, uniqueItems `true`. |
 | `created_at` | string (date-time) | no |  |  |
+| `source` | string | no |  | One of: `manual`, `csv_import`, `api`. |
+| `default_sender` | string \| null | no |  | Constraints: minLength `1`, maxLength `40`. |
+| `joined_at` | map of string (date-time) | no |  | When each member joined, keyed by contact id. |
 
 **Example**
 
@@ -1250,6 +1286,9 @@ Response `200` fields:
 | `name` | string | no |  | Constraints: minLength `1`, maxLength `200`. |
 | `contact_ids` | array of string (uuid) | no |  | Constraints: maxItems `1000`, uniqueItems `true`. |
 | `created_at` | string (date-time) | no |  |  |
+| `source` | string | no |  | One of: `manual`, `csv_import`, `api`. |
+| `default_sender` | string \| null | no |  | Constraints: minLength `1`, maxLength `40`. |
+| `joined_at` | map of string (date-time) | no |  | When each member joined, keyed by contact id. |
 
 **Example**
 
@@ -1381,6 +1420,8 @@ See docs/contacts-api.md. Session requires X-Workspace-ID and X-Environment; API
 | --- | --- | --- | --- | --- |
 | `name` | string | no |  | Constraints: minLength `1`, maxLength `200`. |
 | `contact_ids` | array of string (uuid) | no |  | Constraints: maxItems `1000`, uniqueItems `true`. |
+| `source` | string | no |  | One of: `manual`, `csv_import`, `api`. |
+| `default_sender` | string \| null | no |  | Constraints: minLength `1`, maxLength `40`. |
 
 Unknown fields are rejected (`additionalProperties: false`).
 
@@ -1406,6 +1447,9 @@ Response `200` fields:
 | `name` | string | no |  | Constraints: minLength `1`, maxLength `200`. |
 | `contact_ids` | array of string (uuid) | no |  | Constraints: maxItems `1000`, uniqueItems `true`. |
 | `created_at` | string (date-time) | no |  |  |
+| `source` | string | no |  | One of: `manual`, `csv_import`, `api`. |
+| `default_sender` | string \| null | no |  | Constraints: minLength `1`, maxLength `40`. |
+| `joined_at` | map of string (date-time) | no |  | When each member joined, keyed by contact id. |
 
 **Example**
 
@@ -1653,6 +1697,84 @@ try await opensms.contactGroups.delete("9f25ed36-47ed-4dbe-a314-2185362b9162")
 Response `204`:
 
 _Empty body._
+
+## POST /v1/contacts/import
+
+**Import contacts from parsed CSV rows**
+
+Operation ID: `importContacts`. Tag: _none in contract_.
+
+Requires contacts:manage for API keys, or owner/admin/developer membership for sessions. The console parses the file and sends up to 1000 rows. Numbers are normalized to E.164. Repeats inside the request and numbers that already exist count as duplicates, and unparseable numbers count as invalid. With group_id every valid contact, new or existing, is added to that group.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`), or API key with scope `contacts:manage`.
+
+**Request body** (`application/json`, required)
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `group_id` | string (uuid) \| null | no |  |  |
+| `rows` | array of object | yes |  | Constraints: minItems `1`, maxItems `1000`. |
+| `rows[].phone` | string | yes |  |  |
+| `rows[].name` | string \| null | no |  | Constraints: maxLength `200`. |
+| `rows[].tags` | array of string | no |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Import counts. | `application/json`: see fields below |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `404` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+Response `200` fields:
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `total` | integer | yes |  |  |
+| `imported` | integer | yes |  |  |
+| `duplicates` | integer | yes |  |  |
+| `invalid` | integer | yes |  |  |
+| `group_id` | string (uuid) \| null | yes |  |  |
+
+## GET /v1/contact-groups/{id}/sends
+
+**Recent sends to a contact group**
+
+Operation ID: `listContactGroupSends`. Tag: _none in contract_.
+
+The five most recent sends to the group and how many there have been in total. Sends made before group links were recorded are not listed.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`), or API key with scope `contacts:manage`.
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | yes |  |  |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Recent sends. | `application/json`: see fields below |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `404` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+Response `200` fields:
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `total` | integer | yes |  |  |
+| `items` | array of [ContactGroupSend](schemas.md#contactgroupsend) | yes |  |  |
 
 ## POST /v1/contact-groups/{id}/send
 

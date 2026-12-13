@@ -15,6 +15,7 @@ export OPENSMS_API=https://api.opensms.io
 | Method | Path | Summary |
 | --- | --- | --- |
 | GET | [`/v1/lookup/quote`](#get-v1lookupquote) | Quote a number check before requesting it |
+| GET | [`/v1/lookup`](#get-v1lookup) | List recent number checks for the selected workspace and environment |
 | POST | [`/v1/lookup`](#post-v1lookup) | Request an asynchronous scoped number lookup |
 | GET | [`/v1/lookup/{id}`](#get-v1lookupid) | Read current lookup state and nullable result |
 
@@ -24,7 +25,7 @@ export OPENSMS_API=https://api.opensms.io
 
 Operation ID: `quoteLookup`. Tag: _none in contract_.
 
-Requires lookup:read or owner/admin/developer workspace membership. Sessions must select a workspace and environment. Returns the effective workspace price and whether a saved result is available. A quote does not reserve funds. The standard Kenya price is KES 4, while workspace overrides and the returned quote are authoritative. Network, porting and validity results may be null.
+Requires lookup:read or owner/admin/developer workspace membership. Sessions must select a workspace and environment. Returns the effective workspace price and whether a saved result is available. A completed paid check grants the same workspace a free repeat for the same number until two minutes after capture; during that window the quote price is zero and free_repeat_until is a future timestamp. A quote does not reserve funds. The standard Kenya price is KES 4, while workspace overrides and the returned quote are authoritative. Network, porting and validity results may be null.
 
 **Auth:** Session token (`Authorization: Bearer sess_...`), or API key (any scope).
 
@@ -49,13 +50,41 @@ Requires lookup:read or owner/admin/developer workspace membership. Sessions mus
 | `422` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 
+## GET /v1/lookup
+
+**List recent number checks for the selected workspace and environment**
+
+Operation ID: `listLookups`. Tag: _none in contract_.
+
+Requires lookup:read API key scope or active workspace membership. Returns at most 20 operations, with queued, submitting and unknown checks first, newest within each group. This read makes no charge or supplier request.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`), or API key (any scope).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `X-Workspace-ID` | header | string (uuid) | no |  | Session workspace membership scope; API keys derive workspace and reject conflicting headers. |
+| `X-Environment` | header | string | no |  | Required for sessions; API keys derive environment and reject conflicts. One of: `sandbox`, `live`. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Scoped lookup history | `application/json`: array of [LookupOperation](schemas.md#lookupoperation) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
 ## POST /v1/lookup
 
 **Request an asynchronous scoped number lookup**
 
 Operation ID: `requestLookup`. Tag: _none in contract_.
 
-Requires lookup:request API key scope, or owner/admin/developer customer session. A live owner session additionally requires activated two-factor authentication. Cookie mode uses the same role checks and CSRF header. Live requests require eligible workspace configuration and reserve the immutable price against available wallet funds and spend cap. Sandbox uses simulated data with no network, porting or validity claim. Saved network evidence can complete synchronously, with its original check date and freshness flag. Idempotency is workspace/environment scoped: identical key and normalized destination return the original POST snapshot, without another purchase. GET the operation to observe progress. An unknown result may keep funds held for review; do not retry it with a new idempotency key. Useful partial results can be charged. Network, porting and validity fields can be null, and checked_at describes when the evidence was obtained.
+Requires lookup:request API key scope, or owner/admin/developer customer session. A live owner session additionally requires activated two-factor authentication. Cookie mode uses the same role checks and CSRF header. Live requests require eligible workspace configuration and reserve the immutable price against available wallet funds and spend cap. A new request within two minutes of a completed paid capture in the same workspace costs zero and copies that exact result without another supplier request. Free repeats do not extend the deadline. After expiry, a new explicit paid request is required. Sandbox uses simulated data with no network, porting or validity claim. Saved network evidence can complete synchronously, with its original check date and freshness flag. Idempotency is workspace/environment scoped: identical key and normalized destination return the original POST snapshot, without another purchase. GET the operation to observe progress. An unknown result may keep funds held for review; do not retry it with a new idempotency key. Useful partial results can be charged. Network, porting and validity fields can be null, and checked_at describes when the evidence was obtained.
 
 **Auth:** Session token (`Authorization: Bearer sess_...`), or API key (any scope).
 
@@ -87,7 +116,7 @@ Unknown fields are rejected (`additionalProperties: false`).
 | `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `402` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
-| `409` | Idempotency conflict or lookup_quote_changed. A changed quote is rejected before funds are held. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `409` | Idempotency conflict or lookup_quote_changed. A zero quote that expires or a paid quote superseded by a free repeat is rejected before funds are held. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `422` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `429` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |

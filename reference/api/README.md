@@ -2,9 +2,9 @@
 
 # Customer API reference
 
-The exact contract of the OpenSMS customer API, for developers integrating with it. It is generated from the OpenAPI contract of record and lists every operation with its auth, parameters, request fields, responses and error statuses, and almost every operation also carries an example request and response. If you are new to OpenSMS, start with the task guides in [Integrate](../../integrate/) and come back here for field-level detail.
+The exact contract of the OpenSMS customer API, for developers integrating with it. It is generated from the OpenAPI contract of record and lists every operation with its auth, parameters, request fields, responses and error statuses, and includes captured request and response examples where available. If you are new to OpenSMS, start with the task guides in [Integrate](../../integrate/) and come back here for field-level detail.
 
-Contract version `0.1.0` (OpenAPI `3.1.0`): 136 paths, 173 operations, 87 named schemas.
+Contract version `0.1.0` (OpenAPI `3.1.0`): 205 paths, 259 operations, 184 named schemas.
 
 > **Getting access.** Create an account at [opensms.io/signup](https://opensms.io/signup) to get a sandbox API key. The API origin to use as `$OPENSMS_API` is `https://api.opensms.io`.
 
@@ -12,41 +12,43 @@ Contract version `0.1.0` (OpenAPI `3.1.0`): 136 paths, 173 operations, 87 named 
 
 | Page | Operations | Contract tag | Covers |
 | --- | --- | --- | --- |
-| [Authentication](authentication.md) | 23 | untagged, Authentication | Sign-up, password and email-code login, two-factor authentication, email verification, password reset and session management. |
+| [Authentication](authentication.md) | 34 | untagged, Authentication | Sign-up, password and email-code login, two-factor authentication, email verification, password reset and session management. |
 | [Account](account.md) | 5 | untagged | Account-level data export and deletion for the signed-in user. |
-| [Workspaces and settings](workspaces.md) | 16 | untagged | Read and update the current workspace, list and create workspaces, and manage workspace settings (retention, spend cap, routing preferences, notification defaults). |
+| [Workspaces and settings](workspaces.md) | 17 | untagged | Read and update the current workspace, list and create workspaces, and manage workspace settings (retention, spend cap, routing preferences, notification defaults). |
 | [Members and invitations](members.md) | 10 | untagged | Invite people to a workspace, change their role, remove them, transfer ownership and accept invitations. |
-| [Onboarding](onboarding.md) | 7 | untagged | The live-sending onboarding flow: onboarding state, phone verification, company details, KYC document upload and the request to go live. |
+| [Onboarding](onboarding.md) | 12 | untagged | Read live-access requirements, activate developer sending with a shared sender, and prepare or submit a business application for review. |
+| [Business profiles](business-profiles.md) | 37 | Business Profiles, untagged | Manage saved legal identities, evidence documents, revisions and authorised signatories for workspace approval and sender registration.. |
 | [Legal](legal.md) | 3 | untagged | Current legal documents (terms, privacy, DPA) and the workspace's recorded acceptances. |
 | [API keys](api-keys.md) | 5 | untagged | Mint, list, rotate and revoke workspace API keys (`sk_test_` for sandbox, `sk_live_` for live) and list the scopes a key can carry. |
-| [Messages](messages.md) | 5 | Messages, untagged | Send a single SMS, list and read messages, read delivery attempts and cancel scheduled messages. |
+| [Messages](messages.md) | 6 | Messages, untagged | Send a single SMS, list and read messages, read delivery attempts and cancel scheduled messages. |
 | [Batches](batches.md) | 6 | Batches | Bulk sending: submit a batch of recipients, read its validation report and items, then start or stop it. |
 | [Sandbox](sandbox.md) | 1 | Sandbox | The sandbox message log: in the sandbox environment messages are accepted and recorded but never handed to a carrier, and this endpoint lets you read what would have been sent. |
 | [Inbound](inbound.md) | 2 | untagged | Read inbound (mobile-originated) SMS received on the workspace's numbers and reply to them. |
 | [OTP](otp.md) | 2 | OTP | One-time passcodes: OpenSMS generates, sends and verifies a code for you. |
 | [Templates](templates.md) | 5 | untagged | Reusable message templates with variables. |
-| [Contacts and groups](contacts.md) | 11 | untagged | Store contacts and contact groups, and send a message to a whole group. |
+| [Contacts and groups](contacts.md) | 13 | untagged | Store contacts and contact groups, and send a message to a whole group. |
 | [Sender IDs](sender-ids.md) | 12 | untagged | Check, quote, draft, register and manage alphanumeric and numeric sender IDs. |
 | [Numbers](numbers.md) | 8 | Numbers, untagged | Search for, assign and release dedicated phone numbers and manage their inbound rules. |
-| [Webhooks](webhooks.md) | 10 | Webhooks | Register HTTPS endpoints that receive signed event callbacks (delivery receipts, inbound messages and more), inspect delivery history, send test events and replay deliveries. |
+| [Webhooks](webhooks.md) | 11 | untagged, Webhooks | Register HTTPS endpoints that receive signed event callbacks (delivery receipts, inbound messages and more), inspect delivery history, send test events and replay deliveries. |
 | [Compliance](compliance.md) | 8 | Compliance, untagged | Per-country compliance rules (stop keywords, quiet hours, content rules) and the workspace suppression list. |
 | [Catalogue](catalogue.md) | 3 | Catalogue | Public reference data: supported countries, carriers and routes. |
 | [Pricing](pricing.md) | 1 | Pricing | The workspace price book: per-country (and per-carrier) sell prices in the workspace currency. |
 | [Analytics](analytics.md) | 5 | Analytics | Aggregated sending analytics: overview totals, breakdowns by country, carrier and sender ID, and a time series. |
-| [Number lookup](lookup.md) | 2 | untagged | Request and read carrier lookups (HLR-style) for a phone number. |
-| [Wallet and billing](wallet.md) | 11 | untagged | Prepaid wallet balances and ledger, sandbox credits, top-ups (card, manual bank transfer), auto top-up, saved payment methods and invoices. |
-| [Notifications](notifications.md) | 4 | untagged | The signed-in user's in-app notification inbox and personal notification preferences. |
+| [Number lookup](lookup.md) | 4 | untagged | Request a number check and read available country, network, porting and validity evidence. |
+| [Wallet and billing](wallet.md) | 17 | untagged | Prepaid wallet balances and ledger, sandbox credits, top-ups (card, manual bank transfer), auto top-up, saved payment methods and invoices. |
+| [Notifications](notifications.md) | 6 | untagged | The signed-in user's in-app notification inbox and personal notification and milestone preferences. |
 | [Realtime](realtime.md) | 1 | untagged | Short-lived tickets for the realtime (websocket) event stream the customer app uses. |
+| [MCP and OAuth](mcp.md) | 16 | MCP | Discover the OpenSMS MCP server and OAuth issuer, register clients, authorise scoped grants and manage connections and activity.. |
 | [Status](status.md) | 3 | Status | The public service status page data and status-update email subscriptions. |
 | [Health](health.md) | 3 | untagged, Health | Liveness, readiness and metrics endpoints for whoever runs the API process. |
-| [Provider callbacks](provider-callbacks.md) | 1 | untagged | Inbound delivery-receipt callbacks from upstream SMS providers. |
+| [Provider callbacks](provider-callbacks.md) | 3 | untagged | Inbound delivery-receipt callbacks from upstream SMS providers. |
 | [Schemas](schemas.md) | | | Every named request and response schema. |
 
-The contract tags only 57 of 173 operations. Tagged operations sit on their tag's page; untagged operations are placed by path prefix (for example `/v1/contacts` and `/v1/contact-groups` share "Contacts and groups"). The "Contract tag" column shows which is which.
+The contract tags only 90 of 259 operations. Tagged operations sit on their tag's page; untagged operations are placed by path prefix (for example `/v1/contacts` and `/v1/contact-groups` share "Contacts and groups"). The "Contract tag" column shows which is which.
 
 ## Conventions
 
-**Base URL.** Customer routes live under `/v1` on the API port; public routes (`/status`, `/healthz`, `/readyz`, `/callbacks/...`) sit at the root. The examples use `$OPENSMS_API` for the base URL: `https://opensms.io`.
+**Base URL.** Customer routes live under `/v1` on the API port; public routes (`/status`, `/healthz`, `/readyz`, `/callbacks/...`) sit at the root. The examples use `$OPENSMS_API` for the base URL: `https://api.opensms.io`.
 
 **Authentication.** Two bearer credentials exist (`components.securitySchemes`):
 

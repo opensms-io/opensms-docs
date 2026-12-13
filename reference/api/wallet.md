@@ -22,9 +22,15 @@ export OPENSMS_API=https://api.opensms.io
 | GET | [`/v1/wallet`](#get-v1wallet) | Read balances in the selected environment |
 | GET | [`/v1/wallet/ledger`](#get-v1walletledger) | Read the scoped wallet ledger |
 | POST | [`/v1/wallet/sandbox-credits`](#post-v1walletsandbox-credits) | Add simulated sandbox practice credits |
+| GET | [`/v1/wallet/topups`](#get-v1wallettopups) | List payment outcomes for the selected workspace |
 | POST | [`/v1/wallet/topups`](#post-v1wallettopups) | Initialize a live wallet payment |
+| GET | [`/v1/wallet/topups/status`](#get-v1wallettopupsstatus) | Get an authoritative payment outcome |
 | GET | [`/v1/invoices`](#get-v1invoices) | List existing invoices for a financial workspace member |
 | GET | [`/v1/invoices/{id}`](#get-v1invoicesid) | Read an existing invoice |
+| POST | [`/v1/invoices/{id}/pay`](#post-v1invoicesidpay) | Explicitly pay a sender registration invoice from the available live wallet |
+| POST | [`/v1/invoices/{id}/send`](#post-v1invoicesidsend) | Queue invoice email to verified workspace billing recipients |
+| POST | [`/v1/invoices/{id}/void`](#post-v1invoicesidvoid) | Void and refund an invoice before carrier submission |
+| GET | [`/v1/invoices/{id}/pdf`](#get-v1invoicesidpdf) | View the private issued invoice PDF |
 
 ## POST /v1/wallet/topups/manual
 
@@ -696,6 +702,37 @@ Response `201` (`application/json`):
 }
 ```
 
+## GET /v1/wallet/topups
+
+**List payment outcomes for the selected workspace**
+
+Operation ID: `listCustomerWalletTopups`. Tag: _none in contract_.
+
+Browser session only. Requires selected workspace and environment and owner, admin, or finance membership. Returns customer-safe payment outcomes only. No payer details, provider credentials, authorization data, or proof contents are included.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `X-Workspace-ID` | header | string (uuid) | no |  | Required with a session bearer token. Must identify an undeleted workspace where the active user is a member. API keys use their own workspace and ignore this header. |
+| `X-Environment` | header | string | no |  | Required with a session bearer token. API keys use their own environment and ignore this header. One of: `sandbox`, `live`. |
+| `limit` | query | integer | no | `50` | Constraints: minimum `1`, maximum `200`. |
+| `cursor` | query | string | no |  | Opaque cursor returned by the previous page for this collection and workspace. Constraints: maxLength `2048`. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Payment history page | `application/json`: [CustomerPaymentPage](schemas.md#customerpaymentpage) |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
 ## POST /v1/wallet/topups
 
 **Initialize a live wallet payment**
@@ -891,6 +928,37 @@ Response `422` (`application/problem+json`):
 
 Top-ups go through Paystack in the live environment, so a sandbox request is refused like this.
 
+## GET /v1/wallet/topups/status
+
+**Get an authoritative payment outcome**
+
+Operation ID: `getCustomerWalletTopupStatus`. Tag: _none in contract_.
+
+Browser session only. Requires selected workspace and environment and owner, admin, or finance membership. References resolve only within that workspace and environment. Unknown and foreign references share the same not-found response. Client return parameters never confirm payment or credit a wallet.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `X-Workspace-ID` | header | string (uuid) | no |  | Required with a session bearer token. Must identify an undeleted workspace where the active user is a member. API keys use their own workspace and ignore this header. |
+| `X-Environment` | header | string | no |  | Required with a session bearer token. API keys use their own environment and ignore this header. One of: `sandbox`, `live`. |
+| `reference` | query | string | yes |  | Constraints: maxLength `200`. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Customer-safe payment outcome | `application/json`: [CustomerPaymentStatus](schemas.md#customerpaymentstatus) |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `404` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
 ## GET /v1/invoices
 
 **List existing invoices for a financial workspace member**
@@ -932,14 +1000,24 @@ Response `200` fields:
 | `items[].number` | string | yes |  |  |
 | `items[].currency` | string | yes |  |  |
 | `items[].environment` | string | yes |  | One of: `live`, `sandbox`. |
-| `items[].period_start` | string (date) | yes |  |  |
-| `items[].period_end` | string (date) | yes |  |  |
+| `items[].period_start` | string (date) \| null | yes |  |  |
+| `items[].period_end` | string (date) \| null | yes |  |  |
 | `items[].subtotal` | string | yes |  | Exact decimal amount in invoice currency. |
 | `items[].vat_amount` | string | yes |  | Exact decimal amount in invoice currency. |
 | `items[].total` | string | yes |  | Exact decimal amount in invoice currency. |
-| `items[].vat_percent` | number | yes |  |  |
+| `items[].vat_percent` | string | yes |  |  |
 | `items[].pdf_url` | string \| null | yes |  |  |
-| `items[].issued_at` | string (date-time) | yes |  |  |
+| `items[].issued_at` | string (date-time) \| null | yes |  |  |
+| `items[].status` | string | no |  | One of: `draft`, `issued`, `sent`, `paid`, `void`. |
+| `items[].kind` | string | no |  | One of: `legacy`, `sender_registration`. |
+| `items[].sender_id` | string (uuid) \| null | no |  |  |
+| `items[].networks` | array of string \| null | no |  | One of: `safaricom`, `airtel`, `telkom`. |
+| `items[].recipient_emails` | array of string (email) | no |  |  |
+| `items[].delivery_status` | string \| null | no |  | One of: `queued`, `null`. |
+| `items[].carrier_submitted` | boolean | no |  | A carrier submission timestamp is recorded. Queued intents do not count. |
+| `items[].carrier_submission_started` | boolean | no |  | An external attempt began or has an uncertain outcome; ordinary void is unavailable. |
+| `items[].can_void` | boolean | no |  | Invoice can be voided before any external submission attempt starts. |
+| `items[].refunded` | boolean | no |  |  |
 | `next_cursor` | string \| null | yes |  |  |
 
 **Example**
@@ -966,7 +1044,7 @@ Response `200` (`application/json`):
 
 Operation ID: `getCustomerInvoice`. Tag: _none in contract_.
 
-Browser session plus explicit workspace/environment required. Owner/admin/finance only. Money remains decimal strings, VAT percentage is numeric, missing PDF is null.
+Browser session plus explicit workspace/environment required. Owner/admin/finance only. Money and VAT percentage remain decimal strings, missing PDF is null.
 
 **Auth:** Session token (`Authorization: Bearer sess_...`).
 
@@ -1000,14 +1078,24 @@ Response `200` fields:
 | `number` | string | yes |  |  |
 | `currency` | string | yes |  |  |
 | `environment` | string | yes |  | One of: `live`, `sandbox`. |
-| `period_start` | string (date) | yes |  |  |
-| `period_end` | string (date) | yes |  |  |
+| `period_start` | string (date) \| null | yes |  |  |
+| `period_end` | string (date) \| null | yes |  |  |
 | `subtotal` | string | yes |  | Exact decimal amount in invoice currency. |
 | `vat_amount` | string | yes |  | Exact decimal amount in invoice currency. |
 | `total` | string | yes |  | Exact decimal amount in invoice currency. |
-| `vat_percent` | number | yes |  |  |
+| `vat_percent` | string | yes |  |  |
 | `pdf_url` | string \| null | yes |  |  |
-| `issued_at` | string (date-time) | yes |  |  |
+| `issued_at` | string (date-time) \| null | yes |  |  |
+| `status` | string | no |  | One of: `draft`, `issued`, `sent`, `paid`, `void`. |
+| `kind` | string | no |  | One of: `legacy`, `sender_registration`. |
+| `sender_id` | string (uuid) \| null | no |  |  |
+| `networks` | array of string \| null | no |  | One of: `safaricom`, `airtel`, `telkom`. |
+| `recipient_emails` | array of string (email) | no |  |  |
+| `delivery_status` | string \| null | no |  | One of: `queued`, `null`. |
+| `carrier_submitted` | boolean | no |  | A carrier submission timestamp is recorded. Queued intents do not count. |
+| `carrier_submission_started` | boolean | no |  | An external attempt began or has an uncertain outcome; ordinary void is unavailable. |
+| `can_void` | boolean | no |  | Invoice can be voided before any external submission attempt starts. |
+| `refunded` | boolean | no |  |  |
 
 **Example**
 
@@ -1030,4 +1118,202 @@ Response `404` (`application/problem+json`):
 ```
 
 Invoices are issued for live spend only. This shows the answer for an unknown invoice ID.
+
+## POST /v1/invoices/{id}/pay
+
+**Explicitly pay a sender registration invoice from the available live wallet**
+
+Operation ID: `paySenderRegistrationInvoice`. Tag: _none in contract_.
+
+Owner/admin/finance browser session, live workspace and existing wallet funds required. Payment is idempotent and records one fee spend cycle; a spend cap or insufficient available balance leaves the invoice unpaid.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | yes |  |  |
+| `X-Workspace-ID` | header | string (uuid) | yes |  | Required for session-authenticated business profile operations. Must identify an undeleted workspace where the active user is a member. |
+| `X-Environment` | header | string | yes |  | Required for session-authenticated business application operations. One of: `sandbox`, `live`. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Paid invoice | `application/json`: see fields below |
+| `402` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `409` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+Response `200` fields:
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `workspace_id` | string (uuid) | yes |  |  |
+| `number` | string | yes |  |  |
+| `currency` | string | yes |  |  |
+| `environment` | string | yes |  | One of: `live`, `sandbox`. |
+| `period_start` | string (date) \| null | yes |  |  |
+| `period_end` | string (date) \| null | yes |  |  |
+| `subtotal` | string | yes |  | Exact decimal amount in invoice currency. |
+| `vat_amount` | string | yes |  | Exact decimal amount in invoice currency. |
+| `total` | string | yes |  | Exact decimal amount in invoice currency. |
+| `vat_percent` | string | yes |  |  |
+| `pdf_url` | string \| null | yes |  |  |
+| `issued_at` | string (date-time) \| null | yes |  |  |
+| `status` | string | no |  | One of: `draft`, `issued`, `sent`, `paid`, `void`. |
+| `kind` | string | no |  | One of: `legacy`, `sender_registration`. |
+| `sender_id` | string (uuid) \| null | no |  |  |
+| `networks` | array of string \| null | no |  | One of: `safaricom`, `airtel`, `telkom`. |
+| `recipient_emails` | array of string (email) | no |  |  |
+| `delivery_status` | string \| null | no |  | One of: `queued`, `null`. |
+| `carrier_submitted` | boolean | no |  | A carrier submission timestamp is recorded. Queued intents do not count. |
+| `carrier_submission_started` | boolean | no |  | An external attempt began or has an uncertain outcome; ordinary void is unavailable. |
+| `can_void` | boolean | no |  | Invoice can be voided before any external submission attempt starts. |
+| `refunded` | boolean | no |  |  |
+
+## POST /v1/invoices/{id}/send
+
+**Queue invoice email to verified workspace billing recipients**
+
+Operation ID: `sendSenderRegistrationInvoice`. Tag: _none in contract_.
+
+Explicit owner/admin/finance action. Replays do not queue duplicate email jobs. Issuance and PDF availability do not require sending.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | yes |  |  |
+| `X-Workspace-ID` | header | string (uuid) | yes |  | Required for session-authenticated business profile operations. Must identify an undeleted workspace where the active user is a member. |
+| `X-Environment` | header | string | yes |  | Required for session-authenticated business application operations. One of: `sandbox`, `live`. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Invoice with queued delivery status | `application/json`: see fields below |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `409` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+Response `200` fields:
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `workspace_id` | string (uuid) | yes |  |  |
+| `number` | string | yes |  |  |
+| `currency` | string | yes |  |  |
+| `environment` | string | yes |  | One of: `live`, `sandbox`. |
+| `period_start` | string (date) \| null | yes |  |  |
+| `period_end` | string (date) \| null | yes |  |  |
+| `subtotal` | string | yes |  | Exact decimal amount in invoice currency. |
+| `vat_amount` | string | yes |  | Exact decimal amount in invoice currency. |
+| `total` | string | yes |  | Exact decimal amount in invoice currency. |
+| `vat_percent` | string | yes |  |  |
+| `pdf_url` | string \| null | yes |  |  |
+| `issued_at` | string (date-time) \| null | yes |  |  |
+| `status` | string | no |  | One of: `draft`, `issued`, `sent`, `paid`, `void`. |
+| `kind` | string | no |  | One of: `legacy`, `sender_registration`. |
+| `sender_id` | string (uuid) \| null | no |  |  |
+| `networks` | array of string \| null | no |  | One of: `safaricom`, `airtel`, `telkom`. |
+| `recipient_emails` | array of string (email) | no |  |  |
+| `delivery_status` | string \| null | no |  | One of: `queued`, `null`. |
+| `carrier_submitted` | boolean | no |  | A carrier submission timestamp is recorded. Queued intents do not count. |
+| `carrier_submission_started` | boolean | no |  | An external attempt began or has an uncertain outcome; ordinary void is unavailable. |
+| `can_void` | boolean | no |  | Invoice can be voided before any external submission attempt starts. |
+| `refunded` | boolean | no |  |  |
+
+## POST /v1/invoices/{id}/void
+
+**Void and refund an invoice before carrier submission**
+
+Operation ID: `voidSenderRegistrationInvoice`. Tag: _none in contract_.
+
+Owner/admin/finance browser session. A paid invoice is refunded exactly once to its live wallet. Any carrier submission intent blocks this action.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | yes |  |  |
+| `X-Workspace-ID` | header | string (uuid) | yes |  | Required for session-authenticated business profile operations. Must identify an undeleted workspace where the active user is a member. |
+| `X-Environment` | header | string | yes |  | Required for session-authenticated business application operations. One of: `sandbox`, `live`. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Voided invoice | `application/json`: see fields below |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `409` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+Response `200` fields:
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `id` | string (uuid) | yes |  |  |
+| `workspace_id` | string (uuid) | yes |  |  |
+| `number` | string | yes |  |  |
+| `currency` | string | yes |  |  |
+| `environment` | string | yes |  | One of: `live`, `sandbox`. |
+| `period_start` | string (date) \| null | yes |  |  |
+| `period_end` | string (date) \| null | yes |  |  |
+| `subtotal` | string | yes |  | Exact decimal amount in invoice currency. |
+| `vat_amount` | string | yes |  | Exact decimal amount in invoice currency. |
+| `total` | string | yes |  | Exact decimal amount in invoice currency. |
+| `vat_percent` | string | yes |  |  |
+| `pdf_url` | string \| null | yes |  |  |
+| `issued_at` | string (date-time) \| null | yes |  |  |
+| `status` | string | no |  | One of: `draft`, `issued`, `sent`, `paid`, `void`. |
+| `kind` | string | no |  | One of: `legacy`, `sender_registration`. |
+| `sender_id` | string (uuid) \| null | no |  |  |
+| `networks` | array of string \| null | no |  | One of: `safaricom`, `airtel`, `telkom`. |
+| `recipient_emails` | array of string (email) | no |  |  |
+| `delivery_status` | string \| null | no |  | One of: `queued`, `null`. |
+| `carrier_submitted` | boolean | no |  | A carrier submission timestamp is recorded. Queued intents do not count. |
+| `carrier_submission_started` | boolean | no |  | An external attempt began or has an uncertain outcome; ordinary void is unavailable. |
+| `can_void` | boolean | no |  | Invoice can be voided before any external submission attempt starts. |
+| `refunded` | boolean | no |  |  |
+
+## GET /v1/invoices/{id}/pdf
+
+**View the private issued invoice PDF**
+
+Operation ID: `downloadSenderRegistrationInvoicePDF`. Tag: _none in contract_.
+
+Owner/admin/finance browser session. The issued invoice PDF is available before payment or email sending when the PDF renderer is healthy.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `id` | path | string (uuid) | yes |  |  |
+| `X-Workspace-ID` | header | string (uuid) | yes |  | Required for session-authenticated business profile operations. Must identify an undeleted workspace where the active user is a member. |
+| `X-Environment` | header | string | yes |  | Required for session-authenticated business application operations. One of: `sandbox`, `live`. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Private invoice PDF | `application/pdf`: string (binary) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `404` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 

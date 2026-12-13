@@ -14,12 +14,16 @@ export OPENSMS_API=https://api.opensms.io
 
 | Method | Path | Summary |
 | --- | --- | --- |
+| PATCH | [`/v1/me/milestone-preferences`](#patch-v1memilestone-preferences) | Update the viewer's explicit milestone preferences |
+| GET | [`/v1/me/quiet-hours`](#get-v1mequiet-hours) | Read the signed-in user's quiet hours |
+| PUT | [`/v1/me/quiet-hours`](#put-v1mequiet-hours) | Save the signed-in user's quiet hours |
 | POST | [`/v1/auth/login/code`](#post-v1authlogincode) | Request an email login code |
 | POST | [`/v1/auth/login/code/verify`](#post-v1authlogincodeverify) | Complete email login or continue to required two-factor authentication |
 | POST | [`/v1/auth/email/send`](#post-v1authemailsend) | Send a verification code for the authenticated session user |
 | POST | [`/v1/auth/verify-email`](#post-v1authverify-email) | Consume the authenticated user's email verification code |
 | POST | [`/v1/auth/signup`](#post-v1authsignup) | Create an account and session |
 | POST | [`/v1/auth/login`](#post-v1authlogin) | Authenticate with a password |
+| GET | [`/v1/auth/invitations/{token}`](#get-v1authinvitationstoken) | Preview a workspace invitation |
 | POST | [`/v1/auth/login/2fa`](#post-v1authlogin2fa) | Complete a two-factor login challenge |
 | POST | [`/v1/auth/logout`](#post-v1authlogout) | Revoke the current session |
 | GET | [`/v1/auth/sessions`](#get-v1authsessions) | List account sessions |
@@ -36,7 +40,94 @@ export OPENSMS_API=https://api.opensms.io
 | POST | [`/v1/auth/2fa/recovery-enrollment`](#post-v1auth2farecovery-enrollment) | Stage a replacement authenticator |
 | POST | [`/v1/auth/2fa/recovery-enrollment/confirm`](#post-v1auth2farecovery-enrollmentconfirm) | Verify and activate the replacement authenticator |
 | GET | [`/v1/me`](#get-v1me) | Read the authenticated session user and selected workspace |
+| PATCH | [`/v1/me`](#patch-v1me) | Change the signed-in user's sign-in email |
+| GET | [`/v1/auth/social/providers`](#get-v1authsocialproviders) | Which social sign-in providers are on |
+| POST | [`/v1/auth/social/{provider}/start`](#post-v1authsocialproviderstart) | Start sign-in with Google or GitHub |
+| POST | [`/v1/auth/social/{provider}/callback`](#post-v1authsocialprovidercallback) | Redeem the provider redirect |
+| POST | [`/v1/auth/social/signup/complete`](#post-v1authsocialsignupcomplete) | Create the account for a first social sign-in |
+| POST | [`/v1/auth/social/link/confirm`](#post-v1authsociallinkconfirm) | Link the provider to the existing account |
+| POST | [`/v1/auth/social/link/cancel`](#post-v1authsociallinkcancel) | Decline linking |
 | POST | [`/v1/auth/cookie/exchange`](#post-v1authcookieexchange) | Exchange an explicit customer bearer session for an opt-in secure cookie |
+
+## PATCH /v1/me/milestone-preferences
+
+**Update the viewer's explicit milestone preferences**
+
+Operation ID: `updateMilestonePreferences`. Tag: _none in contract_.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Request body** (`application/json`, required)
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `email_enabled` | boolean | no |  |  |
+| `celebrations_enabled` | boolean | no |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+Object constraints: minProperties `1`.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Updated preferences, omitted fields retain their value | `application/json`: [MilestonePreferences](schemas.md#milestonepreferences) |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+## GET /v1/me/quiet-hours
+
+**Read the signed-in user's quiet hours**
+
+Operation ID: `getMyQuietHours`. Tag: _none in contract_.
+
+Per user, shared across workspaces. Returns the defaults (off, 22:00 to 06:00, Africa/Nairobi) until the user saves a value. No workspace header is required.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Quiet hours. | `application/json`: [QuietHours](schemas.md#quiethours) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+## PUT /v1/me/quiet-hours
+
+**Save the signed-in user's quiet hours**
+
+Operation ID: `putMyQuietHours`. Tag: _none in contract_.
+
+All four fields are required. start and end are 24-hour HH:MM and must differ. The window may cross midnight. Delivery does not honor quiet hours yet; this endpoint stores the preference.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Request body** (`application/json`, required)
+
+Schema: [QuietHours](schemas.md#quiethours).
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `enabled` | boolean | yes |  |  |
+| `start` | string | yes |  | Constraints: pattern `^([01][0-9]\|2[0-3]):[0-5][0-9]$`. |
+| `end` | string | yes |  | Constraints: pattern `^([01][0-9]\|2[0-3]):[0-5][0-9]$`. |
+| `timezone` | string | yes |  | IANA timezone name. Constraints: maxLength `64`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Saved quiet hours. | `application/json`: [QuietHours](schemas.md#quiethours) |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 
 ## POST /v1/auth/login/code
 
@@ -236,6 +327,7 @@ Schema: [SignupRequest](schemas.md#signuprequest).
 | --- | --- | --- | --- | --- |
 | `email` | string (email) | yes |  | Constraints: maxLength `320`. |
 | `password` | string | yes |  | Constraints: minLength `8`, maxLength `1024`. |
+| `remember` | boolean | no |  | Keep me logged in. Selects the longer session lifetimes (OPENSMS_REMEMBER_SESSION_IDLE and _ABSOLUTE, default 7 days idle and 30 days absolute, capped by the database at 30 and 90 days). Honoured only by POST /v1/auth/login and carried through the two-factor challenge. |
 | `country_iso2` | string | yes |  | Constraints: minLength `2`, maxLength `2`. |
 | `workspace_name` | string | no | `"My workspace"` | Constraints: maxLength `120`. |
 
@@ -326,6 +418,7 @@ Schema: [Credentials](schemas.md#credentials).
 | --- | --- | --- | --- | --- |
 | `email` | string (email) | yes |  | Constraints: maxLength `320`. |
 | `password` | string | yes |  | Constraints: minLength `8`, maxLength `1024`. |
+| `remember` | boolean | no |  | Keep me logged in. Selects the longer session lifetimes (OPENSMS_REMEMBER_SESSION_IDLE and _ABSOLUTE, default 7 days idle and 30 days absolute, capped by the database at 30 and 90 days). Honoured only by POST /v1/auth/login and carried through the two-factor challenge. |
 
 **Responses**
 
@@ -385,6 +478,42 @@ Response `202` (`application/json`):
   "two_factor_required": true
 }
 ```
+
+## GET /v1/auth/invitations/{token}
+
+**Preview a workspace invitation**
+
+Operation ID: `previewWorkspaceInvitation`. Tag: `Authentication`.
+
+Public. Returns no secrets. Malformed and unknown tokens are the same 404; expired or accepted invitations are 410.
+
+**Auth:** None. Public endpoint.
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `token` | path | string | yes |  | Constraints: minLength `64`, maxLength `64`. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Invitation summary. | `application/json`: see fields below |
+| `404` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `410` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+Response `200` fields:
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `workspace_name` | string | yes |  |  |
+| `inviter_name` | string | yes |  |  |
+| `role` | string | yes |  | One of: `owner`, `admin`, `developer`, `finance`, `viewer`. |
+| `email` | string (email) | yes |  |  |
+| `expires_at` | string (date-time) | yes |  |  |
 
 ## POST /v1/auth/login/2fa
 
@@ -1182,6 +1311,216 @@ Response `200` (`application/json`):
   }
 }
 ```
+
+## PATCH /v1/me
+
+**Change the signed-in user's sign-in email**
+
+Operation ID: `updateCurrentSessionIdentity`. Tag: _none in contract_.
+
+Not implemented. A valid request is answered 501 because the confirmation step for the new address does not exist yet; the address is never changed.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Request body** (`application/json`, required)
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `email` | string (email) | yes |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `501` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+## GET /v1/auth/social/providers
+
+**Which social sign-in providers are on**
+
+Operation ID: `listSocialProviders`. Tag: `Authentication`.
+
+Public. Reports, for Google and GitHub, whether the server has both a client id and a client secret configured. The sign-up and log-in screens use it to leave out a button that would only lead to an error. It exposes no credentials and never changes without a server restart. Not cached.
+
+**Auth:** None. Public endpoint.
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | One entry per provider (google then github). | `application/json`: [SocialProvidersResponse](schemas.md#socialprovidersresponse) |
+
+## POST /v1/auth/social/{provider}/start
+
+**Start sign-in with Google or GitHub**
+
+Operation ID: `startSocialSignIn`. Tag: `Authentication`.
+
+The browser keeps a PKCE verifier and sends only its S256 challenge. The server stores the challenge, creates its own PKCE verifier and state for the provider, and returns the provider consent URL. The state is random, single use and expires after 10 minutes. redirect_uri must be https (or http for local development), on an allowed origin (OPENSMS_SOCIAL_REDIRECT_ORIGINS) and exactly /auth/social/callback/{provider}. A provider that has no client id and secret configured answers 404 social_provider_unavailable.
+
+**Auth:** None. Public endpoint.
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `provider` | path | string | yes |  | One of: `google`, `github`. |
+
+**Request body** (`application/json`, required)
+
+Schema: [SocialStartRequest](schemas.md#socialstartrequest).
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `redirect_uri` | string (uri) | yes |  | <origin>/auth/social/callback/{provider} on an allowed origin. |
+| `code_challenge` | string | yes |  | Base64url SHA-256 of a 32 byte verifier the browser keeps. Constraints: pattern `^[A-Za-z0-9_-]{43}$`. |
+| `code_challenge_method` | string | yes |  | One of: `S256`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Consent URL and state. | `application/json`: [SocialStartResponse](schemas.md#socialstartresponse) |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `404` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `429` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+## POST /v1/auth/social/{provider}/callback
+
+**Redeem the provider redirect**
+
+Operation ID: `redeemSocialCallback`. Tag: `Authentication`.
+
+Send the code and the browser's PKCE verifier, or the provider's error. The state is spent by any callback. The server checks the verifier against the stored challenge, then exchanges the code with the provider using its own PKCE verifier. The body always has a status. A cancelled consent (error present) is not an error response: the state is burned and the answer is 204. Account rules: an identity already linked signs in (with two-factor if enabled); a provider email that matches a verified password account returns link_confirmation_required and links nothing; a provider email that the provider has not verified returns 403 provider_email_unverified and creates nothing; an unverified, empty password registration of an address the provider has verified is replaced when the new account is created; otherwise the person is asked for a workspace country.
+
+**Auth:** None. Public endpoint.
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `provider` | path | string | yes |  | One of: `google`, `github`. |
+
+**Request body** (`application/json`, required)
+
+Schema: [SocialCallbackRequest](schemas.md#socialcallbackrequest).
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `state` | string | yes |  |  |
+| `code` | string | no |  |  |
+| `code_verifier` | string | no |  | The browser's PKCE verifier. Required with code. |
+| `error` | string | no |  | The provider's error |
+| `error_description` | string | no |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Sign-in result. | `application/json`: [SocialCallbackResult](schemas.md#socialcallbackresult) |
+| `204` | The provider reported an error such as cancelled consent. The state is burned and nothing else happens. | No body |
+| `400` | oauth_state_invalid. Unknown or expired state, a verifier that does not match, or an invalid request. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | provider_email_unverified. The provider has not verified the email address on the profile, so no account or sign-in identity is created and nothing is revealed about whether the address is registered. The person verifies the address with the provider, or signs up with email and password. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `404` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `409` | oauth_state_already_used (the callback was repeated) or email_already_registered. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `422` | provider_email_missing. The provider identified the person but shared no email address, for example a GitHub account with no primary email. Nothing is created. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `502` | oauth_provider_error. The provider failed during the code exchange. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+## POST /v1/auth/social/signup/complete
+
+**Create the account for a first social sign-in**
+
+Operation ID: `completeSocialSignup`. Tag: `Authentication`.
+
+Creates the user, workspace, wallets and owner membership. The country cannot be changed later. The setup token is single use and lasts 15 minutes. This is the only place a social account is created.
+
+**Auth:** None. Public endpoint.
+
+**Request body** (`application/json`, required)
+
+Schema: [SocialSignupCompleteRequest](schemas.md#socialsignupcompleterequest).
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `setup_token` | string | yes |  |  |
+| `country_iso2` | string | yes |  | Constraints: minLength `2`, maxLength `2`. |
+| `workspace_name` | string | yes |  | Constraints: minLength `1`, maxLength `120`. |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Account created. Always status authenticated. | `application/json`: [SocialAuthResult](schemas.md#socialauthresult) |
+| `400` | oauth_state_invalid for an unknown, spent or expired setup token, or a validation problem (400 validation_failed) with errors for country_iso2 and workspace_name. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | provider_email_unverified for a setup token whose provider email was never verified. No account is created. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `409` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+## POST /v1/auth/social/link/confirm
+
+**Link the provider to the existing account**
+
+Operation ID: `confirmSocialLink`. Tag: `Authentication`.
+
+Adds the provider identity to the password account whose verified email matched, then signs in (or returns two_factor_required when an authenticator is enabled). The link token is single use and lasts 15 minutes.
+
+**Auth:** None. Public endpoint.
+
+**Request body** (`application/json`, required)
+
+Schema: [SocialLinkTokenRequest](schemas.md#sociallinktokenrequest).
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `link_token` | string | yes |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Linked. | `application/json`: [SocialAuthResult](schemas.md#socialauthresult) |
+| `400` | oauth_state_invalid for an unknown, spent or expired link token. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `409` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+## POST /v1/auth/social/link/cancel
+
+**Decline linking**
+
+Operation ID: `cancelSocialLink`. Tag: `Authentication`.
+
+Discards the link token. Nothing is linked.
+
+**Auth:** None. Public endpoint.
+
+**Request body** (`application/json`, required)
+
+Schema: [SocialLinkTokenRequest](schemas.md#sociallinktokenrequest).
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `link_token` | string | yes |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `204` | Discarded. | No body |
+| `400` | oauth_state_invalid for an unknown, spent or expired link token. | `application/problem+json`: [Problem](schemas.md#problem) |
 
 ## POST /v1/auth/cookie/exchange
 

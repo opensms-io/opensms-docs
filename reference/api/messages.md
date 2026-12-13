@@ -14,11 +14,54 @@ export OPENSMS_API=https://api.opensms.io
 
 | Method | Path | Summary |
 | --- | --- | --- |
+| POST | [`/v1/messages/quote`](#post-v1messagesquote) | Preview current SMS cost and available funds |
 | GET | [`/v1/messages`](#get-v1messages) | List messages |
 | POST | [`/v1/messages`](#post-v1messages) | Queue an SMS message |
 | GET | [`/v1/messages/{id}`](#get-v1messagesid) | Get one message |
 | GET | [`/v1/messages/{id}/attempts`](#get-v1messagesidattempts) | Read customer-safe message delivery attempts |
 | POST | [`/v1/messages/{id}/cancel`](#post-v1messagesidcancel) | Cancel a queued message |
+
+## POST /v1/messages/quote
+
+**Preview current SMS cost and available funds**
+
+Operation ID: `quoteMessage`. Tag: `Messages`.
+
+Read-only normal-route estimate using the same sender, destination, FX, markup and multipart pricing as message admission. Sessions require owner, admin or developer membership. Does not send, reserve funds, increment send counters, or perform paid lookups. Insufficient funds returns 200 with sufficient_funds false. Prices and available funds can change before sending; admission remains authoritative. Scheduled messages are quoted at current admission pricing, since their funds are reserved on submission. Controlled route probes are not quoted.
+
+**Auth:** API key with scope `messages:write`, or session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `X-Workspace-ID` | header | string (uuid) | no |  | Required with a session bearer token. Must identify an undeleted workspace where the active user is a member. API keys use their own workspace and ignore this header. |
+| `X-Environment` | header | string | no |  | Required with a session bearer token. API keys use their own environment and ignore this header. One of: `sandbox`, `live`. |
+
+**Request body** (`application/json`, required)
+
+Schema: [MessageQuoteRequest](schemas.md#messagequoterequest).
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `to` | string | yes |  |  |
+| `text` | string | yes |  | Constraints: minLength `1`, maxLength `1600`. |
+| `sender_id` | string | no |  | Approved sender value; omit to resolve the same default as admission. Constraints: maxLength `15`. |
+| `traffic_type` | string | no |  | One of: `otp`, `transactional`, `marketing`. |
+| `scheduled_at` | string (date-time) | no |  |  |
+
+Unknown fields are rejected (`additionalProperties: false`).
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Current estimated charge and available funds. Sandbox charge is zero. | `application/json`: [MessageQuote](schemas.md#messagequote) |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `422` | Invalid quote input, unroutable destination, or unavailable current price. If an eligible route exists but no verified price is configured, the problem response has code no_verified_live_price and detail "no verified live price". | `application/problem+json`: [Problem](schemas.md#problem) |
+| `503` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 
 ## GET /v1/messages
 
@@ -189,7 +232,7 @@ Response `200` (`application/json`):
 
 Operation ID: `createMessage`. Tag: `Messages`.
 
-Sessions require owner, admin, or developer membership. API keys require messages:write.
+Sessions require owner, admin, or developer membership. API keys require messages:write. The only business rule for a workspace without an approved business is the sender ID. Abuse limits still apply to every workspace. Per recipient number, 5 messages per hour and 20 per day by default (the operator can change the defaults, and an admin can set a different limit for a workspace or country), and a per API key request rate (workspace key_rps_limit, 50 per second by default). Exceeding either returns 429 with Retry-After.
 
 **Auth:** API key with scope `messages:write`, or session token (`Authorization: Bearer sess_...`).
 
@@ -209,7 +252,7 @@ Schema: [CreateMessageRequest](schemas.md#createmessagerequest).
 | --- | --- | --- | --- | --- |
 | `to` | string | yes |  | Constraints: pattern `^\\+[1-9][0-9]{7,14}$`. |
 | `text` | string | yes |  | Constraints: minLength `1`, maxLength `1600`. |
-| `sender_id` | string | no |  | Approved sender value, up to 11 characters or 15 numeric digits. Omit to use the approved default sender. Constraints: maxLength `15`. |
+| `sender_id` | string | no |  | Approved sender value, 3 to 11 letters, digits, hyphens or spaces, or 3 to 15 numeric digits. Omit to use the approved default sender. A live workspace without an approved business may only send as OPENSMS or TextSMS (omitting it uses OPENSMS); any other value is refused with 403 sender_id_not_allowed. Constraints: maxLength `15`. |
 | `traffic_type` | string | no |  | One of: `otp`, `transactional`, `marketing`. |
 | `scheduled_at` | string (date-time) | no |  |  |
 | `callback_url` | string (uri) | no |  |  |
@@ -221,9 +264,10 @@ Unknown fields are rejected (`additionalProperties: false`).
 
 | Status | Description | Body |
 | --- | --- | --- |
-| `201` | Message persisted and queued. | `application/json`: [Message](schemas.md#message) |
+| `201` | Message persisted and queued. | `application/json`: [Message](schemas.md#message). Headers: `Idempotent-Replayed` |
 | `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | sender_id_not_allowed. The workspace has no approved business, so it can send as OPENSMS or TextSMS only. | `application/problem+json`: [Problem](schemas.md#problem) |
 | `409` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
 
 **Example**
@@ -522,7 +566,7 @@ This shows the answer for an unknown message ID.
 
 Operation ID: `listMessageAttempts`. Tag: _none in contract_.
 
-Returns a bare array ordered by attempt sequence for the explicit workspace and environment. Sessions require current membership; API keys require messages:read. route_name is the current provider / country ISO2 / carrier name (or All carriers). Each price and currency is the frozen customer quote on that attempt, not provider cost. Do not sum attempt prices as billed charges; use message billing for recorded financial amounts.
+Returns a bare array ordered by attempt sequence for the explicit workspace and environment. Sessions require current membership; API keys require messages:read. route_name contains only the country ISO2 and carrier name (or All carriers). Supplier identities and external message references are not returned. route_id is a deprecated compatibility field with the constant value `opensms`, not an internal routing ID. Each price and currency is the frozen customer quote on that attempt. Do not sum attempt prices as billed charges; use message billing for recorded financial amounts.
 
 **Auth:** API key with scope `messages:read`, or session token (`Authorization: Bearer sess_...`).
 

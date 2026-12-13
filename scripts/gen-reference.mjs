@@ -8,7 +8,7 @@
 //   node scripts/gen-reference.mjs --capture  run every scenario against OPENSMS_API
 //                                             first, save examples.json, then render
 //
-// The capture needs OPENSMS_ADMIN_EMAIL / OPENSMS_ADMIN_PASSWORD (see tests/lib.mjs).
+// See tests/lib.mjs for the local operator credentials required by capture.
 // tests/reference.test.mjs imports runScenarios() from this file and replays the
 // same calls, so a published example that drifts from the server fails the tests.
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, unlinkSync } from 'node:fs';
@@ -42,15 +42,7 @@ export function operations(spec = loadSpec()) {
     for (const m of METHODS) {
       if (!item[m]) continue;
       const op = item[m];
-      let group;
-      try {
-        group = groupFor(op, path);
-      } catch (error) {
-        // A temporary external spec may contain newer operations outside this
-        // site's curated reference groups. Keep generation scoped to known pages.
-        if (process.env.OPENSMS_OPENAPI_SPEC) continue;
-        throw error;
-      }
+      const group = groupFor(op, path);
       ops.push({
         key: `${m.toUpperCase()} ${path}`,
         method: m.toUpperCase(),
@@ -78,7 +70,9 @@ export const GROUPS = [
   { slug: 'members', title: 'Members and invitations', prefixes: ['/v1/members', '/v1/invitations', '/v1/auth/invitations'],
     intro: 'Invite people to a workspace, change their role, remove them, transfer ownership and accept invitations. Session tokens only. For developers building team management around OpenSMS.' },
   { slug: 'onboarding', title: 'Onboarding', prefixes: ['/v1/onboarding'],
-    intro: 'The live-sending onboarding flow: onboarding state, phone verification, company details, KYC document upload and the request to go live. Session tokens only. For developers who script or embed the onboarding steps a workspace completes before it can send live traffic.' },
+    intro: 'Read live-access requirements, activate developer sending with a shared sender, and prepare or submit a business application for review. Session tokens only.' },
+  { slug: 'business-profiles', title: 'Business profiles', tag: 'Business Profiles', prefixes: ['/v1/business-profiles'],
+    intro: 'Manage saved legal identities, evidence documents, revisions and authorised signatories for workspace approval and sender registration.' },
   { slug: 'legal', title: 'Legal', prefixes: ['/v1/legal'],
     intro: 'Current legal documents (terms, privacy, DPA) and the workspace\'s recorded acceptances. Session tokens only.' },
   { slug: 'api-keys', title: 'API keys', prefixes: ['/v1/keys'],
@@ -98,10 +92,10 @@ export const GROUPS = [
   { slug: 'contacts', title: 'Contacts and groups', prefixes: ['/v1/contacts', '/v1/contact-groups'],
     intro: 'Store contacts and contact groups, and send a message to a whole group. API keys need the `contacts:manage` scope. For developers syncing an address book into OpenSMS.' },
   { slug: 'sender-ids', title: 'Sender IDs', prefixes: ['/v1/sender-ids', '/v1/sender-id-drafts'],
-    intro: 'Check, quote, draft, register and manage alphanumeric and numeric sender IDs. For developers automating sender ID registration.\n\n**Supporting documents (served, but not in the contract).** `POST /v1/sender-ids` needs the IDs of three uploaded documents, one of each kind `certificate`, `signatory-id` and `authorization`. They are uploaded with `POST /v1/sender-documents`, which is not yet in the OpenAPI contract. It takes a session token with `X-Workspace-ID` and `X-Environment` (owner or admin only; API keys are refused with 401), and a `multipart/form-data` body with one `kind` field, one `file` (PDF, PNG or JPEG, at most 10 MiB) and an optional `replaces_document_id`. It answers `201` with `id`, `kind`, `filename`, `content_type`, `size`, `scan_status`, `review_status`, `version`, `is_current` and `created_at`. A document still `pending` its malware scan is accepted for registration. `GET /v1/sender-documents` lists the workspace\'s documents and `GET /v1/sender-documents/{id}/download` returns one once its scan is `clean`. The registration example below was captured after uploading three documents this way.' },
+    intro: 'Check, quote, draft, register and manage alphanumeric and numeric sender IDs. For developers automating sender ID registration.\n\nFor sender evidence and supporting documents, see [Business profiles](business-profiles.md).' },
   { slug: 'numbers', title: 'Numbers', tag: 'Numbers', prefixes: ['/v1/numbers'],
     intro: 'Search for, assign and release dedicated phone numbers and manage their inbound rules. Most number operations only work in the live environment. For developers building two-way or number-based messaging.' },
-  { slug: 'webhooks', title: 'Webhooks', tag: 'Webhooks',
+  { slug: 'webhooks', title: 'Webhooks', tag: 'Webhooks', prefixes: ['/v1/webhooks'],
     intro: 'Register HTTPS endpoints that receive signed event callbacks (delivery receipts, inbound messages and more), inspect delivery history, send test events and replay deliveries. For developers who need push notifications instead of polling.' },
   { slug: 'compliance', title: 'Compliance', tag: 'Compliance', prefixes: ['/v1/compliance', '/v1/content-rules'],
     intro: 'Per-country compliance rules (stop keywords, quiet hours, content rules) and the workspace suppression list. For developers who need to check what will be blocked or deferred, or to manage opt-outs programmatically.' },
@@ -115,10 +109,12 @@ export const GROUPS = [
     intro: 'Request a number check and read available country, network, porting and validity evidence. Some result fields are nullable, and saved results include their check date and freshness. For developers who want to make informed sending decisions without treating a number check as a delivery guarantee.' },
   { slug: 'wallet', title: 'Wallet and billing', prefixes: ['/v1/wallet', '/v1/payment-methods', '/v1/invoices'],
     intro: 'Prepaid wallet balances and ledger, sandbox credits, top-ups (card, manual bank transfer), auto top-up, saved payment methods and invoices. For developers who need to read spend or automate funding.' },
-  { slug: 'notifications', title: 'Notifications', prefixes: ['/v1/notifications', '/v1/me/notifications'],
-    intro: 'The signed-in user\'s in-app notification inbox and personal notification preferences. Session tokens only.' },
+  { slug: 'notifications', title: 'Notifications', prefixes: ['/v1/notifications', '/v1/me/notifications', '/v1/milestones'],
+    intro: 'The signed-in user\'s in-app notification inbox and personal notification and milestone preferences. Session tokens only.' },
   { slug: 'realtime', title: 'Realtime', prefixes: ['/v1/realtime'],
     intro: 'Short-lived tickets for the realtime (websocket) event stream the customer app uses. For developers building a live UI on top of OpenSMS.' },
+  { slug: 'mcp', title: 'MCP and OAuth', tag: 'MCP',
+    intro: 'Discover the OpenSMS MCP server and OAuth issuer, register clients, authorise scoped grants and manage connections and activity.' },
   { slug: 'status', title: 'Status', tag: 'Status',
     intro: 'The public service status page data and status-update email subscriptions. No authentication. For developers who want to surface OpenSMS health in their own tooling.' },
   { slug: 'health', title: 'Health', tag: 'Health', prefixes: ['/metrics'],
@@ -562,7 +558,7 @@ function renderSchemasPage(spec) {
 
 function renderIndex(spec, all, examples) {
   const lines = [HEADER, '# Customer API reference', ''];
-  lines.push('The exact contract of the OpenSMS customer API, for developers integrating with it. It is generated from the OpenAPI contract of record and lists every operation with its auth, parameters, request fields, responses and error statuses, and almost every operation also carries an example request and response. If you are new to OpenSMS, start with the task guides in [Integrate](../../integrate/) and come back here for field-level detail.', '');
+  lines.push('The exact contract of the OpenSMS customer API, for developers integrating with it. It is generated from the OpenAPI contract of record and lists every operation with its auth, parameters, request fields, responses and error statuses, and includes captured request and response examples where available. If you are new to OpenSMS, start with the task guides in [Integrate](../../integrate/) and come back here for field-level detail.', '');
   lines.push(`Contract version \`${spec.info.version}\` (OpenAPI \`${spec.openapi}\`): ${Object.keys(spec.paths).length} paths, ${all.length} operations, ${Object.keys(spec.components.schemas).length} named schemas.`, '');
   lines.push('> **Getting access.** Create an account at [opensms.io/signup](https://opensms.io/signup) to get a sandbox API key. The API origin to use as `$OPENSMS_API` is `https://api.opensms.io`.', '');
   lines.push('## Pages', '');
@@ -575,7 +571,7 @@ function renderIndex(spec, all, examples) {
   lines.push(`| [Schemas](schemas.md) | | | Every named request and response schema. |`, '');
   lines.push('The contract tags only ' + all.filter((o) => o.tag).length + ` of ${all.length} operations. Tagged operations sit on their tag's page; untagged operations are placed by path prefix (for example \`/v1/contacts\` and \`/v1/contact-groups\` share "Contacts and groups"). The "Contract tag" column shows which is which.`, '');
   lines.push('## Conventions', '');
-  lines.push('**Base URL.** Customer routes live under `/v1` on the API port; public routes (`/status`, `/healthz`, `/readyz`, `/callbacks/...`) sit at the root. The examples use `$OPENSMS_API` for the base URL: `https://opensms.io`.', '');
+  lines.push('**Base URL.** Customer routes live under `/v1` on the API port; public routes (`/status`, `/healthz`, `/readyz`, `/callbacks/...`) sit at the root. The examples use `$OPENSMS_API` for the base URL: `https://api.opensms.io`.', '');
   lines.push('**Authentication.** Two bearer credentials exist (`components.securitySchemes`):', '');
   lines.push(table(['Scheme', 'Header', 'Used by', 'Workspace and environment'], [
     ['`Session`', '`Authorization: Bearer sess_...`', 'People: the customer app, or a script acting as a signed-in user. Returned by signup and login.', 'Send `X-Workspace-ID: <workspace uuid>` and `X-Environment: sandbox` or `live` on workspace-scoped calls. The contract marks both headers optional (because API keys ignore them), but session calls without `X-Environment` are rejected with 400.'],
@@ -596,7 +592,7 @@ function renderCoverage(spec, all, examples) {
   const yes = all.filter((o) => liveLabel(examples[o.key] ?? []) === 'yes').length;
   const errOnly = all.filter((o) => liveLabel(examples[o.key] ?? []) === 'error path only').length;
   lines.push(`Exercised live: **${yes + errOnly} of ${all.length}** operations. **${yes}** returned a success status; **${errOnly}** could only be exercised up to a refusal (\`error path only\`), and the "Notes" column says why. **${all.length - yes - errOnly}** not called.`, '');
-  lines.push('**Regenerating.** From the docs repo: `node scripts/gen-reference.mjs` re-renders from the spec and the saved examples; `node scripts/gen-reference.mjs --capture` re-runs every example against a live API first (it needs `OPENSMS_API`, `OPENSMS_ADMIN_EMAIL` and `OPENSMS_ADMIN_PASSWORD`). `tests/reference.test.mjs` replays the examples and fails if a status code or key field changes. The published pages reword the notes below for customers (`PUBLIC_NOTES` in the generator) and swap loopback hosts for documentation values.', '');
+  lines.push('**Regenerating.** From the docs repo: `node scripts/gen-reference.mjs` re-renders from the spec and the saved examples; `node scripts/gen-reference.mjs --capture` re-runs every example against a live API first (it needs `OPENSMS_API`, `OPENSMS_ADMIN_EMAIL`, `OPENSMS_ADMIN_PASSWORD` and `OPENSMS_ADMIN_TOTP_SECRET`). `tests/reference.test.mjs` replays the examples and fails if a status code or key field changes. The published pages reword the notes below for customers (`PUBLIC_NOTES` in the generator) and swap loopback hosts for documentation values.', '');
   lines.push(`Stack: API built from this repo, development mode, with email delivery, live SMS dispatch, webhook delivery, payments and top-ups disabled, so flows that depend on those can only be shown up to the point where they stop.`, '');
   lines.push('## Why some operations only show a refusal', '');
   lines.push(table(['Local limitation', 'Effect'], [
@@ -614,8 +610,6 @@ function renderCoverage(spec, all, examples) {
   lines.push('## Routes served but not in the contract', '');
   lines.push('The customer API mounts these routes (`api/cmd/opensms/main.go`), but `customer.yaml` does not declare them, so they have no section on the reference pages. Statuses are from requests made against the docs stack.', '');
   lines.push(table(['Route', 'What it does', 'Observed on the docs stack'], [
-    ['`POST /v1/sender-documents`', 'Upload one sender ID supporting document (multipart `kind` + `file`, optional `replaces_document_id`). Session only, owner or admin. Needed for `POST /v1/sender-ids`; see the note on [Sender IDs](sender-ids.md).', '201 for a PNG of each kind; an API key gets 401.'],
-    ['`GET /v1/sender-documents`', 'List the workspace\'s sender documents as `{"items": [...]}`.', '200 with a session.'],
     ['`GET /v1/sender-documents/{id}/download`', 'Download a sender document. Only documents whose scan is `clean` are served.', '404, because file scanning is disabled and uploads stay `pending`.'],
     ['`GET /v1/realtime`', 'The WebSocket upgrade for the realtime event stream. Authenticates with an `Authorization` bearer, an `access_token` query parameter, or a one-use `ticket` from [POST /v1/realtime/tickets](realtime.md#post-v1realtimetickets).', '401 "authentication required" for a plain (non-upgrade) request with an API key.'],
     ['`GET /legal/{terms,privacy,dpa}/1.0`', 'Public HTML of each legal document version. These are the `url` values that [GET /v1/legal/documents](legal.md#get-v1legaldocuments) returns. GET and HEAD only; any other path under `/legal/` is 404.', '200 `text/html` for `/legal/terms/1.0`.'],
@@ -642,11 +636,11 @@ export function render(examples = existsSync(EXAMPLES_PATH) ? JSON.parse(readFil
   for (const g of GROUPS) {
     const ops = all.filter((o) => o.group === g.slug);
     if (!ops.length) throw new Error(`group ${g.slug} has no operations`);
-    writeFileSync(resolve(OUT_DIR, `${g.slug}.md`), renderGroupPage(spec, g, ops, examples));
+    writeFileSync(resolve(OUT_DIR, `${g.slug}.md`), renderGroupPage(spec, g, ops, examples).replaceAll('\u2014', ', '));
   }
-  writeFileSync(resolve(OUT_DIR, 'schemas.md'), renderSchemasPage(spec));
+  writeFileSync(resolve(OUT_DIR, 'schemas.md'), renderSchemasPage(spec).replaceAll('\u2014', ', '));
   writeFileSync(resolve(OUT_DIR, 'README.md'), renderIndex(spec, all, examples));
-  writeFileSync(resolve(OUT_DIR, 'COVERAGE.md'), renderCoverage(spec, all, examples));
+  writeFileSync(resolve(OUT_DIR, 'COVERAGE.md'), renderCoverage(spec, all, examples).replaceAll('\u2014', ', '));
   return { operations: all.length, groups: GROUPS.length };
 }
 

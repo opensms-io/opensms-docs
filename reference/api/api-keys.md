@@ -137,7 +137,7 @@ Truncated for length: `items[0].scopes` shows 3 of 23 items.
 
 Operation ID: `createAPIKey`. Tag: _none in contract_.
 
-Owner/admin may create live or sandbox keys. Developers may create sandbox keys with permitted scopes only. Wildcards and unsupported scopes are rejected.
+Owner/admin may create live or sandbox keys. Developers may create sandbox keys with permitted scopes only. Wildcards and unsupported scopes are rejected. A live eligibility denial uses the live_key_not_ready problem code; role and environment denials use their existing responses. A live key also needs an authenticator app on the account. Without one the answer is 403 two_factor_required, whatever the workspace state.
 
 **Auth:** Session token (`Authorization: Bearer sess_...`).
 
@@ -154,6 +154,7 @@ Owner/admin may create live or sandbox keys. Developers may create sandbox keys 
 | `test` | boolean | no | `false` |  |
 | `label` | string | yes |  | Constraints: minLength `1`, maxLength `128`. |
 | `scopes` | array of [KeyScope](schemas.md#keyscope) | no |  |  |
+| `expires_at` | string (date-time) \| null | no |  | Optional expiry, between one minute and five years from now. Null or absent means the key does not expire. |
 
 Unknown fields are rejected (`additionalProperties: false`).
 
@@ -242,7 +243,7 @@ Truncated for length: `key_info.scopes` shows 3 of 23 items.
 
 Operation ID: _none in contract_. Tag: _none in contract_.
 
-Owner/admin only. Rotation returns a new secret once.
+Owner/admin only. Rotation returns a new secret once and preserves historical scopes. A live eligibility denial uses the live_key_not_ready problem code.
 
 **Auth:** Session token (`Authorization: Bearer sess_...`).
 

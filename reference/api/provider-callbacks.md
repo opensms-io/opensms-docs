@@ -15,6 +15,8 @@ export OPENSMS_API=https://api.opensms.io
 | Method | Path | Summary |
 | --- | --- | --- |
 | POST | [`/callbacks/providers/{provider_id}/dlr`](#post-callbacksprovidersprovider_iddlr) | Store authenticated provider receipt evidence |
+| GET | [`/callbacks/providers/{provider_id}/textsms/{token}`](#get-callbacksprovidersprovider_idtextsmstoken) | Receive a TextSMS receipt notification by message ID |
+| POST | [`/callbacks/providers/{provider_id}/textsms/{token}`](#post-callbacksprovidersprovider_idtextsmstoken) | Receive a TextSMS receipt notification by message ID in the body |
 
 ## POST /callbacks/providers/{provider_id}/dlr
 
@@ -72,4 +74,100 @@ Response `401` (`application/problem+json`):
 ```
 
 Only an upstream provider holding that provider's receipt credential can post receipts. Without it the endpoint answers `401`, as here.
+
+## GET /callbacks/providers/{provider_id}/textsms/{token}
+
+**Receive a TextSMS receipt notification by message ID**
+
+Operation ID: `notifyTextSMSReceiptByQuery`. Tag: _none in contract_.
+
+Token-authenticated notification endpoint for a TextSMS provider. The token must match the provider's encrypted callback_token credential and must be at least 32 characters. The notification status is not trusted. OpenSMS queries the authenticated TextSMS status API and records that response as receipt evidence. Supply a positive decimal message ID of at most 20 digits, without leading zeroes, using one or more supported aliases. Combined aliases and repeated values are accepted only when all values match.
+
+**Auth:** None. Public endpoint.
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `provider_id` | path | string (uuid) | yes |  |  |
+| `token` | path | string | yes |  | Opaque callback credential. Keep it secret and use HTTPS. Because it is in the URL path, redact it from access logs, traces, and monitoring labels. Constraints: minLength `32`. |
+| `messageid` | query | string | no |  | Alias for the positive decimal TextSMS message ID. IDs have at most 20 digits and no leading zeroes. If aliases or repeated values are combined, all values must match. Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+| `messageID` | query | string | no |  | Alias for the positive decimal TextSMS message ID. IDs have at most 20 digits and no leading zeroes. If aliases or repeated values are combined, all values must match. Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+| `message_id` | query | string | no |  | Alias for the positive decimal TextSMS message ID. IDs have at most 20 digits and no leading zeroes. If aliases or repeated values are combined, all values must match. Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+| `id` | query | string | no |  | Alias for the positive decimal TextSMS message ID. IDs have at most 20 digits and no leading zeroes. If aliases or repeated values are combined, all values must match. Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Receipt status was fetched from TextSMS and recorded. | `application/json`: see fields below |
+| `400` | Missing, invalid, conflicting, or oversized message identifier or request body. | No body |
+| `401` | Invalid callback token or callback credentials unavailable. | No body |
+| `404` | Callback route path is invalid. | No body |
+| `502` | TextSMS status lookup failed or returned mismatched evidence. | No body |
+| `503` | Receipt service or persistence unavailable. | No body |
+
+Response `200` fields:
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `status` | string | yes |  | Constraints: const `recorded`. |
+
+## POST /callbacks/providers/{provider_id}/textsms/{token}
+
+**Receive a TextSMS receipt notification by message ID in the body**
+
+Operation ID: `notifyTextSMSReceiptByBody`. Tag: _none in contract_.
+
+Uses the same token authentication and authoritative status lookup as the GET operation. The callback body is only a notification; its delivery status is ignored. The body is limited to 64 KiB. Message-ID aliases are messageid, messageID, message_id, and id. Supply a positive decimal ID of at most 20 digits, without leading zeroes. Query and body values are combined; aliases and repeated values are accepted only when all values match.
+
+**Auth:** None. Public endpoint.
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `provider_id` | path | string (uuid) | yes |  |  |
+| `token` | path | string | yes |  | Opaque callback credential. Keep it secret and use HTTPS. Because it is in the URL path, redact it from access logs, traces, and monitoring labels. Constraints: minLength `32`. |
+| `messageid` | query | string | no |  | Alias for the positive decimal TextSMS message ID. If aliases or repeated values are combined, all values must match. Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+| `messageID` | query | string | no |  | Alias for the positive decimal TextSMS message ID. If aliases or repeated values are combined, all values must match. Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+| `message_id` | query | string | no |  | Alias for the positive decimal TextSMS message ID. If aliases or repeated values are combined, all values must match. Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+| `id` | query | string | no |  | Alias for the positive decimal TextSMS message ID. If aliases or repeated values are combined, all values must match. Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+
+**Request body** (`application/json`, required)
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `messageid` | string \| integer | no |  | Positive decimal ID; at most 20 digits; no leading zeroes. |
+| `messageID` | string \| integer | no |  | Positive decimal ID; at most 20 digits; no leading zeroes. |
+| `message_id` | string \| integer | no |  | Positive decimal ID; at most 20 digits; no leading zeroes. |
+| `id` | string \| integer | no |  | Positive decimal ID; at most 20 digits; no leading zeroes. |
+
+**Request body** (`application/x-www-form-urlencoded`, required)
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `messageid` | string | no |  | Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+| `messageID` | string | no |  | Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+| `message_id` | string | no |  | Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+| `id` | string | no |  | Constraints: pattern `^[1-9][0-9]{0,19}$`. |
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Receipt status was fetched from TextSMS and recorded. | `application/json`: see fields below |
+| `400` | Missing, invalid, conflicting, or oversized message identifier or request body. | No body |
+| `401` | Invalid callback token or callback credentials unavailable. | No body |
+| `404` | Callback route path is invalid. | No body |
+| `502` | TextSMS status lookup failed or returned mismatched evidence. | No body |
+| `503` | Receipt service or persistence unavailable. | No body |
+
+Response `200` fields:
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `status` | string | yes |  | Constraints: const `recorded`. |
 

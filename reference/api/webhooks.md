@@ -14,6 +14,7 @@ export OPENSMS_API=https://api.opensms.io
 
 | Method | Path | Summary |
 | --- | --- | --- |
+| GET | [`/v1/webhooks/stats`](#get-v1webhooksstats) | Webhook delivery counts since 00:00 UTC today |
 | GET | [`/v1/webhooks`](#get-v1webhooks) | List webhook endpoints |
 | POST | [`/v1/webhooks`](#post-v1webhooks) | Create a webhook endpoint |
 | GET | [`/v1/webhooks/{id}`](#get-v1webhooksid) | Get a webhook endpoint |
@@ -24,6 +25,41 @@ export OPENSMS_API=https://api.opensms.io
 | POST | [`/v1/webhooks/{id}/test`](#post-v1webhooksidtest) | Queue a webhook test delivery |
 | POST | [`/v1/webhooks/{id}/deliveries/{delivery_id}`](#post-v1webhooksiddeliveriesdelivery_id) | Replay a webhook delivery |
 | POST | [`/v1/webhooks/{id}/deliveries/{delivery_id}/replay`](#post-v1webhooksiddeliveriesdelivery_idreplay) | Replay a webhook delivery |
+
+## GET /v1/webhooks/stats
+
+**Webhook delivery counts since 00:00 UTC today**
+
+Operation ID: `getWebhookStats`. Tag: _none in contract_.
+
+Counts deliveries for the selected workspace and environment. success_rate is the percentage of finished deliveries (delivered, failed, dead) that were delivered, with one decimal place, or null when none have finished.
+
+**Auth:** Session token (`Authorization: Bearer sess_...`).
+
+**Parameters**
+
+| Name | In | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- | --- |
+| `X-Workspace-ID` | header | string (uuid) | no |  | Required with a session bearer token. Must identify an undeleted workspace where the active user is a member. API keys use their own workspace and ignore this header. |
+| `X-Environment` | header | string | no |  | Required with a session bearer token. API keys use their own environment and ignore this header. One of: `sandbox`, `live`. |
+
+**Request body:** none.
+
+**Responses**
+
+| Status | Description | Body |
+| --- | --- | --- |
+| `200` | Delivery stats. | `application/json`: see fields below |
+| `400` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `401` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+| `403` | The request could not be completed. | `application/problem+json`: [Problem](schemas.md#problem) |
+
+Response `200` fields:
+
+| Field | Type | Required | Default | Notes |
+| --- | --- | --- | --- | --- |
+| `delivered_today` | integer | yes |  | Constraints: minimum `0`. |
+| `success_rate` | number \| null | yes |  | Constraints: minimum `0`, maximum `100`. |
 
 ## GET /v1/webhooks
 
