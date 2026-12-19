@@ -77,12 +77,12 @@ server. Start a local stack as described in [local development](operations/local
 create an operator with `opensms-admin --with-totp`, then:
 
 ```sh
-npm install
+pnpm install
 OPENSMS_API=http://127.0.0.1:18180 \
 OPENSMS_ADMIN_EMAIL=<operator email> OPENSMS_ADMIN_PASSWORD=<operator password> \
 OPENSMS_ADMIN_TOTP_SECRET=<operator authenticator secret> \
 OPENSMS_FIXTURE_DSN=<disposable database owner connection string> \
-npm test
+pnpm test
 ```
 
 Optional: `OPENSMS_SDK_DIR` (a built copy of `@opensms/sdk`) runs the SDK example, and
