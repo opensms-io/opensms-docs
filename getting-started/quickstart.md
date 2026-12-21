@@ -4,6 +4,8 @@ This guide takes you from nothing to a sandbox message in about five minutes: cr
 
 > **About the example output.** The send and lookup use a verified sandbox workspace and a test key with message read and write permissions. Example IDs are sanitized and no real credentials or live traffic are used.
 
+Sending to Kenyan numbers? The [Kenya SMS API guide](https://opensms.io/kenya/sms-api/) covers local pricing and sender ID approval for live sending.
+
 You need `curl`. From step 4 on, every example also has a tab for each [official SDK](../integrate/sdk.md): install the one for your language to follow along in code.
 
 > **Getting access.** Create an account at [opensms.io/signup](https://opensms.io/signup), or [sign in](https://opensms.io/login) if you already have one. The API origin to use below is `https://api.opensms.io`; `https://opensms.io` also serves the same API paths.
