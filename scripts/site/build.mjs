@@ -373,14 +373,11 @@ for (const [key, file] of [['lockupLight', 'opensms-lockup-h-light.svg'], ['lock
   write(out, source);
   assets[key] = `${SITE.base}${out}`;
 }
-const markLight = readFileSync(join(HERE, 'brand', 'opensms-mark-light.svg'), 'utf8');
-const markWhite = readFileSync(join(HERE, 'brand', 'opensms-mark-white.svg'));
-write('assets/favicon.svg', markLight.replace('</svg>', '<style>@media (prefers-color-scheme: dark) { path { fill: #FFFFFF; } }</style></svg>'));
-write('assets/favicon-32x32.png', await sharp(Buffer.from(markLight)).resize(32, 32, { fit: 'contain', background: '#00000000' }).png().toBuffer());
-const whiteIcon = await sharp(markWhite).resize(280, 280, { fit: 'contain', background: '#00000000' }).png().toBuffer();
-const squareIcon = await sharp({ create: { width: 512, height: 512, channels: 4, background: '#29158E' } })
-  .composite([{ input: whiteIcon, gravity: 'centre' }]).png().toBuffer();
-write('assets/icon-512.png', squareIcon);
+const favicon = readFileSync(join(HERE, 'brand', 'opensms-favicon-holiday.svg'));
+const squareIcon = readFileSync(join(HERE, 'brand', 'opensms-icon-holiday.svg'));
+write('assets/favicon.svg', favicon);
+write('assets/favicon-32x32.png', await sharp(favicon).resize(32, 32).png().toBuffer());
+write('assets/icon-512.png', await sharp(squareIcon).resize(512, 512).png().toBuffer());
 write('assets/apple-touch-icon.png', await sharp(squareIcon).resize(180, 180).png().toBuffer());
 write('manifest.json', JSON.stringify({ name: SITE.name, short_name: 'OpenSMS Docs', start_url: SITE.base, scope: SITE.base,
   display: 'standalone', background_color: '#F4F4F6', theme_color: '#29158E', icons: [{ src: `${SITE.base}assets/icon-512.png`, sizes: '512x512', type: 'image/png' }] }));

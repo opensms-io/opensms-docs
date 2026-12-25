@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs><clipPath id="c"><rect width="120" height="275" rx="60"/></clipPath></defs>
+  <rect width="512" height="512" rx="112" fill="#29158E"/>
+  <g transform="translate(95.8 49.9) scale(1.12)"><g transform="translate(0 0)"><rect width="120" height="275" rx="60" fill="#FFFFFF"/><g clip-path="url(#c)" fill="#E5364B"><path d="M-20 10L140 -82V-36L-20 56Z"/><path d="M-20 106L140 14V60L-20 152Z"/><path d="M-20 202L140 110V156L-20 248Z"/><path d="M-20 298L140 206V252L-20 344Z"/><path d="M-20 394L140 302V348L-20 440Z"/></g></g><path d="M264 292 285 351 250 346Z" fill="#E5364B"/><g transform="translate(145 92)"><rect width="120" height="275" rx="60" fill="#FFFFFF"/><g clip-path="url(#c)" fill="#E5364B"><path d="M-20 10L140 -82V-36L-20 56Z"/><path d="M-20 106L140 14V60L-20 152Z"/><path d="M-20 202L140 110V156L-20 248Z"/><path d="M-20 298L140 206V252L-20 344Z"/><path d="M-20 394L140 302V348L-20 440Z"/></g></g></g>
+</svg>
